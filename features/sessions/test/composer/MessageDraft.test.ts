@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { Schema } from "effect";
 import { Attachment, type ServerMessage } from "../../../../shared/wire.ts";
 import { sessionDraftKey } from "../../../../web/src/shared/state/draftKey.ts";
-import { imageLabel } from "../../contracts/attachments.ts";
+import { attachmentType, imageLabel } from "../../contracts/attachments.ts";
 import {
   checkAttachments,
   createDrafts,
@@ -199,6 +199,30 @@ test("an overlong image filename is cut to the 255 code units the attachment sch
   assert.equal(image.name, "n".repeat(255));
   Schema.decodeUnknownSync(Attachment)(image);
   assert.throws(() => Schema.decodeUnknownSync(Attachment)({ ...image, name: "n".repeat(256) }));
+});
+
+test("shortening text filenames keeps their extension and never creates a reserved one", async () => {
+  const drafts = createDrafts();
+  const key = sessionDraftKey({ cwd: "/scratch", sessionId: "long-text-name" });
+  const code = "export const value = 1;\n";
+  await drafts.addImages(
+    key,
+    [
+      new File([code], "x".repeat(300) + ".ts"),
+      new File([code], "x".repeat(251) + ".pdf-not-a-pdf-name-with-a-long-extension"),
+    ],
+    encode,
+  );
+  const attachments = drafts.get(key).images.items;
+  assert.equal(attachments.length, 2);
+  assert.ok(attachments[0].name.endsWith(".ts"));
+  for (const attachment of attachments) {
+    Schema.decodeUnknownSync(Attachment)(attachment);
+    assert.equal(
+      attachmentType(attachment.name, Buffer.from(attachment.data, "base64")),
+      "text/plain",
+    );
+  }
 });
 
 test("a draft is sendable with visible text or an image, and not while images are being read", () => {

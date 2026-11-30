@@ -1,12 +1,9 @@
 import type { Attachment, ServerMessage } from "@shared/wire";
-import { cutText } from "../../../../shared/cutText.ts";
 import {
   base64Bytes,
-  DWG_TYPE,
+  attachmentName,
   isFileType,
-  MAX_ATTACHMENT_NAME_LENGTH,
   MAX_SINGLE_ATTACHMENT_BYTES,
-  PDF_TYPE,
 } from "../../../../shared/session/attachments.ts";
 import { inputVerdictOf } from "../../../../shared/session/inputVerdict.ts";
 import type { SendDisposition } from "../../../../shared/transport/ws.ts";
@@ -258,11 +255,7 @@ export function createDrafts(): Drafts {
             bytes: new Uint8Array(await file.arrayBuffer()),
           });
           if (!mimeType) throw new Error(unsupported(file.name));
-          const name =
-            mimeType === DWG_TYPE || mimeType === PDF_TYPE
-              ? cutText(file.name.slice(0, -4), MAX_ATTACHMENT_NAME_LENGTH - 4) +
-                file.name.slice(-4)
-              : cutText(file.name, MAX_ATTACHMENT_NAME_LENGTH);
+          const name = attachmentName(file.name);
           const data = await encode(file);
           added.push(
             isFileType(mimeType)

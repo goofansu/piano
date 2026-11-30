@@ -3,6 +3,7 @@ import {
   appendFileSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -13,6 +14,7 @@ import { test } from "node:test";
 import { NodeServices } from "@effect/platform-node";
 import { Deferred, Effect, Exit, Fiber, Layer, Result, Schema, Scope, Stream } from "effect";
 import { ChildProcessSpawner } from "effect/process";
+import { inboundLimits } from "../../../../server/shared/InboundCapacity.ts";
 import { DISPATCH_ENTRY } from "../../../../shared/session/dispatch.ts";
 import {
   type Attachment,
@@ -758,6 +760,44 @@ test("DWG wire size is capped at exactly 10 MiB", () => {
   const accepts = Schema.is(Attachments);
   assert.equal(accepts([drawing(10 * 1024 * 1024)]), true);
   assert.equal(accepts([drawing(10 * 1024 * 1024 + 1)]), false);
+});
+
+test("an attachment batch is removed when Pi transport refuses to send it", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "piano-test-unsent-files-"));
+  const previous = process.env.PI_CODING_AGENT_DIR;
+  process.env.PI_CODING_AGENT_DIR = root;
+  t.mock.property(inboundLimits, "rpcLineBytes", 8192);
+  try {
+    await run(
+      Effect.gen(function* () {
+        const session = yield* (yield* PiSessions).open({ cwd: root, sessionId: "unsent-files" });
+        const code: Attachment = {
+          kind: "file",
+          name: "example.ts",
+          mimeType: "text/plain",
+          data: Buffer.from("export const example = 1;\n").toString("base64"),
+        };
+        yield* session.act({ _tag: "prompt", text: "Keep this attachment", attachments: [code] });
+        const error = yield* session
+          .act({ _tag: "prompt", text: "x".repeat(8192), attachments: [code] })
+          .pipe(Effect.flip);
+        assert.equal(error.notSent, true);
+        assert.match(error.detail, /RPC byte limit/);
+        const [sessionDir] = readdirSync(join(root, "piano-attachments"));
+        const stored = join(root, "piano-attachments", sessionDir);
+        const batches = readdirSync(stored);
+        assert.equal(batches.length, 1);
+        assert.equal(
+          readFileSync(join(stored, batches[0], "1-example.ts"), "utf8"),
+          "export const example = 1;\n",
+        );
+      }).pipe(Effect.scoped),
+    );
+  } finally {
+    if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+    else process.env.PI_CODING_AGENT_DIR = previous;
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("upload wire rejects unsupported kinds, oversized payloads and malformed base64", () => {
