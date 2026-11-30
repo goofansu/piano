@@ -428,7 +428,7 @@ const openSession = (
             const exchange = yield* exchangeOf(piExchangeFor(action));
             const files = action.attachments?.filter((attachment) => attachment.kind === "file");
             const beforeSaving = abortRevision;
-            const paths = files?.length
+            const saved = files?.length
               ? yield* saveMessageFiles(spec.cwd, spec.sessionId, files).pipe(
                   Effect.mapError(() =>
                     refusedUnsent(
@@ -437,13 +437,19 @@ const openSession = (
                     ),
                   ),
                 )
-              : [];
-            if (paths.length && announced()) return yield* exited();
-            if (paths.length && (stopping || abortRevision !== beforeSaving))
-              return yield* refusedUnsent(
-                "rejected",
-                "Pi stopped while saving attachments. Nothing was sent.",
-              );
+              : undefined;
+            const paths = saved?.paths ?? [];
+            const discardFiles = saved?.discard ?? Effect.void;
+            if (saved && (announced() || stopping || abortRevision !== beforeSaving)) {
+              const error = announced()
+                ? exited()
+                : refusedUnsent(
+                    "rejected",
+                    "Pi stopped while saving attachments. Nothing was sent.",
+                  );
+              yield* discardFiles;
+              return yield* error;
+            }
             const message = paths.length
               ? [
                   exchange.command.message,
@@ -483,14 +489,18 @@ const openSession = (
                 .pipe(
                   Effect.flatMap((disposition) => submit(disposition)),
                   Effect.catchTag("PiSessionError", (error) =>
-                    submit(
-                      error.notSent
-                        ? "not_sent"
-                        : error.reason === "rejected"
-                          ? "rejected"
-                          : "uncertain",
-                      error.detail,
-                    ).pipe(Effect.andThen(Effect.fail(error))),
+                    Effect.gen(function* () {
+                      if (error.notSent) yield* discardFiles;
+                      yield* submit(
+                        error.notSent
+                          ? "not_sent"
+                          : error.reason === "rejected"
+                            ? "rejected"
+                            : "uncertain",
+                        error.detail,
+                      );
+                      return yield* error;
+                    }),
                   ),
                 );
               yield* readbacks.refresh("state", operation);
