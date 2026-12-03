@@ -19,4 +19,6 @@ Choose **Add MCP server**, enter a **Name**, and choose the type your server use
 
 If the service gives you an `mcpServers` configuration, choose the **JSON** tab and paste one server entry at a time. Choose **Add MCP server** to finish, then start a new session.
 
+Pi negotiates the MCP protocol automatically. To force the stateless revision for a server that supports it, include `"protocol": "2026-07-28"` in its JSON entry.
+
 To change a custom server, open its row menu and choose **Edit**. To remove it, choose **Disconnect** for a URL server or **Delete** for a command server. Disconnecting also removes that server’s saved sign-in from Pi on this machine.

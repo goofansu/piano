@@ -657,6 +657,7 @@ test("INV-01/12: default stores follow Pi's encoding and accept old headers with
   delete process.env.PI_CODING_AGENT_SESSION_DIR;
   try {
     const store = SessionManager.create(folder).getSessionDir();
+    mkdirSync(store, { recursive: true });
     const file = seed(folder, "old-default", "default history", store);
     const contents = readFileSync(file, "utf8").replace(`,"cwd":${JSON.stringify(folder)}`, "");
     writeFileSync(file, contents);
