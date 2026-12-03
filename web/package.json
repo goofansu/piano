@@ -44,7 +44,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.2",
-    "shadcn": "^4.23.0",
+    "shadcn": "^4.24.0",
     "typescript": "~7.0.2",
     "vite": "^8.3.8"
   }
