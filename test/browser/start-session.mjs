@@ -193,16 +193,39 @@ await run(
       await page.ab("upload", picker, path);
       await page.see(name);
     }
+    const heic = join(page.evidence, "worksheet.HEIC");
+    writeFileSync(
+      heic,
+      Buffer.from(readFileSync(new URL("./worksheet.heic.b64", import.meta.url), "utf8"), "base64"),
+    );
+    await page.ab("upload", picker, heic);
+    await page.see("worksheet.jpg");
+    await page.until(
+      `[...document.images].some(i => i.alt === "worksheet.jpg" && i.naturalWidth === 64 && i.naturalHeight === 48)`,
+    );
+    const brokenHeic = join(page.evidence, "broken.heic");
+    writeFileSync(brokenHeic, Buffer.from("not a photo"));
+    await page.ab("upload", picker, brokenHeic);
+    await page.see("Could not convert broken.heic.");
+    await page.see("worksheet.jpg");
     const invalid = join(page.evidence, "binary.txt");
     writeFileSync(invalid, Buffer.from([65, 0, 66]));
     await page.ab("upload", picker, invalid);
-    await page.see("binary.txt: use PNG, JPEG, GIF, WebP, DWG, PDF, or UTF-8 plain text.");
+    await page.see(
+      "binary.txt: use HEIC/HEIF, PNG, JPEG, GIF, WebP, DWG, PDF, or UTF-8 plain text.",
+    );
     await page.see("main.ts");
     await page.until("document.querySelector('[aria-label=Send]')?.disabled === false");
     await page.capture("file-attachment-draft");
     await page.click("button", "Send");
     await page.see("Files saved locally:");
     const filesPrompt = page.prompts().at(-1);
+    const rpcImages = page
+      .received()
+      .find((entry) => entry.command === "prompt" && entry.text === filesPrompt)?.images;
+    assert.equal(rpcImages?.length, 1);
+    assert.equal(rpcImages[0].mimeType, "image/jpeg");
+    assert.ok(rpcImages[0].bytes > 0);
     assert.match(filesPrompt, /^Files saved locally:\n- "/);
     const stored = filesPrompt
       .split("\n")

@@ -122,7 +122,7 @@ test("PNG, JPEG, GIF and WebP are recognized by signature; the declared type mus
   }
   assert.match(
     rejected(checkAttachments([], [png("renamed.png", 100, "image/jpeg")])) ?? "",
-    /use PNG, JPEG, GIF, WebP, DWG, PDF, or UTF-8 plain text/,
+    /use HEIC\/HEIF, PNG, JPEG, GIF, WebP, DWG, PDF, or UTF-8 plain text/,
   );
 });
 
@@ -189,6 +189,23 @@ test("an addition the policy refuses leaves the draft's accepted images in place
     [],
     "drafts are per session",
   );
+});
+
+test("converted attachments must still fit the upload limit", async () => {
+  const drafts = createDrafts();
+  const key = sessionDraftKey({ cwd: "/scratch", sessionId: "converted" });
+  await drafts.addImages(key, [pngFile("existing.png")], encode);
+  await drafts.addImages(key, [new File(["source"], "large.heic")], encode, async () => {
+    const bytes = new Uint8Array(10 * MiB + 1);
+    bytes.set(SIGNATURES["image/jpeg"]);
+    return new File([bytes], "large.jpg", { type: "image/jpeg" });
+  });
+  assert.match(drafts.get(key).images.error, /large\.jpg: choose a file up to 10 MiB/);
+  assert.deepEqual(
+    drafts.get(key).images.items.map((item) => item.name),
+    ["existing.png"],
+  );
+  assert.equal(drafts.sendable(key), true);
 });
 
 test("an overlong image filename is cut to the 255 code units the attachment schema accepts", async () => {

@@ -22,6 +22,7 @@ import { composerIcon } from "@/shared/lib/styles";
 import { wheelSideways } from "@/shared/lib/wheelSideways";
 import type { DraftKey } from "@/shared/state/draftKey";
 import { fileLabel, imageLabel } from "../../contracts/attachments.ts";
+import { prepareAttachment } from "./prepareAttachment.ts";
 
 const encode = (file: File) =>
   new Promise<string>((resolve, reject) => {
@@ -33,7 +34,7 @@ const encode = (file: File) =>
 export function attachmentDraft(key: DraftKey | null, images: ImageDraft, store: Drafts) {
   return {
     ...images,
-    add: (files: File[]) => store.addImages(key, files, encode),
+    add: (files: File[]) => store.addImages(key, files, encode, prepareAttachment),
     remove: (index: number) => store.removeImage(key, index),
   };
 }
