@@ -74,7 +74,7 @@ const checkType = (file: AttachmentCandidate) => {
   return type && (isFileType(type) || !file.type || file.type === type) ? type : undefined;
 };
 
-const unsupported = (name: string) => `${name}: use ${ATTACHMENT_TYPE_LIST}.`;
+const unsupported = (name: string) => `${name}: use HEIC/HEIF, ${ATTACHMENT_TYPE_LIST}.`;
 
 export type AttachmentCheck =
   | { ok: true; mimeTypes: Attachment["mimeType"][] }
@@ -157,6 +157,7 @@ export interface Drafts {
     key: DraftKey | null,
     files: readonly File[],
     encode: (file: File) => Promise<string>,
+    prepare?: (file: File) => Promise<File>,
   ) => Promise<void>;
   removeImage: (key: DraftKey | null, index: number) => void;
   addQuote: (key: DraftKey | null, selected: string) => void;
@@ -239,7 +240,7 @@ export function createDrafts(): Drafts {
     setText: (key, text) => update(key, (d) => (d.text === text ? d : { ...d, text })),
     append: (key, text) => update(key, (d) => (text ? { ...d, text: d.text + text } : d)),
     paragraph,
-    async addImages(key, files, encode) {
+    async addImages(key, files, encode, prepare) {
       const before = get(key).images;
       if (!key || !files.length || before.busy) return;
       setImages(key, { ...before, busy: true, error: "" });
@@ -247,7 +248,10 @@ export function createDrafts(): Drafts {
         const refusal = checkSizes(before.items, files);
         if (refusal) throw new Error(refusal);
         const added: Attachment[] = [];
-        for (const file of files) {
+        for (const source of files) {
+          const file = prepare ? await prepare(source) : source;
+          const preparedRefusal = checkSizes([...before.items, ...added], [file]);
+          if (preparedRefusal) throw new Error(preparedRefusal);
           const mimeType = checkType({
             name: file.name,
             size: file.size,
