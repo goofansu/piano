@@ -25,7 +25,7 @@ before(async () => {
   server = await startRouter(
     "piano-library-",
     Layer.mergeAll(
-      Layer.succeed(UserSkillsEnvironment, { directory: () => skills, agentDir: () => agentDir }),
+      Layer.succeed(UserSkillsEnvironment, { directory: () => skills }),
       Layer.succeed(PromptsEnvironment, { directory: prompts, agentDir: () => agentDir }),
     ),
   );
@@ -143,7 +143,7 @@ test("a malformed draft is refused with its field before any dialog", async () =
   );
 });
 
-test("a skill is saved after approval, and a name Pi loads from another folder is refused unasked", async () => {
+test("a skill is saved after approval even when another folder has the same name unasked", async () => {
   const approved = user(() => true);
   const saved = await saveToLibrary(
     "skill",
@@ -179,19 +179,14 @@ test("a skill is saved after approval, and a name Pi loads from another folder i
     join(elsewhere, "shared", "SKILL.md"),
     "---\nname: shared\ndescription: Theirs.\n---\n\nTheirs.\n",
   );
-  const refused = await saveToLibrary(
+  const override = await saveToLibrary(
     "skill",
     { name: "shared", description: "Mine.", instructions: "Mine." },
-    user(() => assert.fail("no dialog for a name Pi already loads")).deps,
+    user(() => true).deps,
     undefined,
   );
-  assert.deepEqual(refused, {
-    status: "refused",
-    kind: "skill",
-    name: "shared",
-    field: "name",
-    detail: "A skill named shared already exists.",
-  });
+  assert.equal(override.status, "saved");
+  assert.match(readFileSync(join(skills, "shared", "SKILL.md"), "utf8"), /Mine\./);
   assert.match(readFileSync(join(elsewhere, "shared", "SKILL.md"), "utf8"), /Theirs\./);
 });
 

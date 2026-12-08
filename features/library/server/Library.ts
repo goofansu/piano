@@ -7,7 +7,6 @@ import {
 } from "../../../shared/session/libraryTools.ts";
 import { checkDraft, type Draft } from "../contracts/drafts.ts";
 import * as LibraryFile from "./LibraryFile.ts";
-import { loadedBeforePiano } from "./PiLoads.ts";
 
 export class LibraryError extends Data.TaggedError("LibraryError")<{
   readonly detail: string;
@@ -21,8 +20,7 @@ export interface Shelved<Entry> {
 
 export interface Layout<Entry extends { readonly name: string; readonly file: string }, Request> {
   readonly kind: LibraryKind;
-  readonly folder: () => string;
-  readonly agentDir: () => string;
+  readonly shadowed?: (name: string) => Promise<boolean>;
   readonly shelf: () => Promise<ReadonlyMap<string, Shelved<Entry>>>;
   readonly find: (name: string) => Promise<Shelved<Entry> | undefined>;
   readonly occupied: (name: string) => boolean;
@@ -63,11 +61,11 @@ export const makeLibrary = <
   const placeOf = Effect.fn("Library.placeOf")(function* (name: string) {
     const current = yield* Effect.tryPromise({ try: () => layout.find(name), catch: couldNotSave });
     const elsewhere = yield* Effect.tryPromise({
-      try: () => loadedBeforePiano(noun, layout.agentDir(), layout.folder()),
+      try: async () => (await layout.shadowed?.(name)) ?? false,
       catch: couldNotSave,
     });
     const occupied = yield* Effect.try({ try: () => layout.occupied(name), catch: couldNotSave });
-    return { current, occupied, elsewhere: elsewhere.has(name) };
+    return { current, occupied, elsewhere };
   });
 
   const decide = (
