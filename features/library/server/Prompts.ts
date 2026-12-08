@@ -8,6 +8,7 @@ import { promptFile as templateText } from "../contracts/library.ts";
 import type { Prompt, PromptCreate, PromptProposal, PromptUpdate } from "../contracts/prompts.ts";
 import { type LibraryError, makeLibrary, type Shelved } from "./Library.ts";
 import { pianoFolder } from "./PianoFolders.ts";
+import { loadedBeforePiano } from "./PiLoads.ts";
 
 export const PromptsEnvironment = Context.Reference<{
   directory: string;
@@ -57,8 +58,8 @@ export const PromptsLive = Layer.effect(
 
     const library = makeLibrary<Prompt, PromptCreate>({
       kind: "prompt",
-      folder: () => dir,
-      agentDir: environment.agentDir,
+      shadowed: async (name) =>
+        (await loadedBeforePiano("prompt", environment.agentDir(), dir)).has(name),
       shelf: async () => {
         const names = await readdir(dir, { withFileTypes: true }).then(
           (entries) =>

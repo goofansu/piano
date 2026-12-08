@@ -29,10 +29,11 @@ const IDLE_MS = Number(process.env.PIANO_IDLE_MINUTES ?? 30) * 60_000;
 const WEB_DIST = fileURLToPath(new URL("../web/dist", import.meta.url));
 const endpoint = sessionEndpoint(listener, origins);
 ensurePianoFolders();
+const cli = defaultPiCli();
 const Launch = Layer.succeed(PiCli, {
-  ...defaultPiCli(),
+  ...cli,
+  extensions: [...cli.extensions, pianoFolder("skills")],
   promptTemplates: [pianoFolder("prompts")],
-  skills: [pianoFolder("skills")],
   ...(endpoint ? { env: sessionEnvironment(endpoint) } : {}),
 });
 

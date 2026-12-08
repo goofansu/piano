@@ -16,6 +16,7 @@ import { loadSkillsFromDir } from "@earendil-works/pi-coding-agent";
 import { NodeServices } from "@effect/platform-node";
 import { Effect } from "effect";
 import { checkDraft, TEXT_MAX } from "../../../features/library/contracts/drafts.ts";
+import { ensurePianoFolders } from "../../../features/library/server/PianoFolders.ts";
 import {
   UserSkills,
   UserSkillsEnvironment,
@@ -33,6 +34,7 @@ function home(t: { after: (fn: () => void) => void }) {
     process.env.HOME = previousHome;
     rmSync(root, { recursive: true, force: true });
   });
+  ensurePianoFolders(join(root, "piano", "piano.db"));
   const directory = join(root, "piano", "skills");
   const agentsDirectory = join(root, ".agents", "skills");
   const piDirectory = join(root, ".pi", "agent", "skills");
@@ -42,7 +44,6 @@ function home(t: { after: (fn: () => void) => void }) {
         Effect.provide(UserSkillsLive),
         Effect.provideService(UserSkillsEnvironment, {
           directory: () => directory,
-          agentDir: () => join(root, ".pi", "agent"),
         }),
         Effect.result,
       ),
@@ -195,28 +196,28 @@ test("of two skills in Piano's folder that declare one name, only the one Pi loa
   assert.ok(existsSync(join(directory, "x", "SKILL.md")));
 });
 
-test("a Piano skill Pi loads another of first is refused an update and can still be deleted", async (t) => {
+test("a Piano skill can be proposed, updated and deleted when a user skill has the same name", async (t) => {
   const { directory, agentsDirectory, run } = home(t);
   await run((skills) =>
     skills.create({ name: "deploy", description: "Mine.", instructions: "Go." }),
   );
   const mine = readFileSync(join(directory, "deploy", "SKILL.md"), "utf8");
-  write(agentsDirectory, "deploy", "name: deploy\ndescription: Theirs.");
+  write(agentsDirectory, "deploy", "name: deploy\ndescription: Theirs.", "Original.");
   const draft = { name: "deploy", description: "Mine.", instructions: "Changed." };
-  const hidden = ["Pi loads another skill named deploy instead of this one.", "name"];
-  const proposed = refusal(await run((skills) => skills.propose(draft)));
-  assert.deepEqual([proposed.detail, proposed.field], hidden);
-  const updated = refusal(await run((skills) => skills.update({ ...draft, previous: mine })));
-  assert.deepEqual([updated.detail, updated.field], hidden);
-  assert.equal(readFileSync(join(directory, "deploy", "SKILL.md"), "utf8"), mine);
+  const proposed = await run((skills) => skills.propose(draft));
+  assert.ok(proposed._tag === "Success");
+  assert.equal(proposed.success.change, "update");
+  const updated = await run((skills) => skills.update({ ...draft, previous: mine }));
+  assert.ok(updated._tag === "Success");
+  assert.match(readFileSync(join(directory, "deploy", "SKILL.md"), "utf8"), /Changed\./);
   const listed = await run((skills) => skills.list);
   assert.deepEqual(listed._tag === "Success" && listed.success.map((s) => s.name), ["deploy"]);
   assert.equal((await run((skills) => skills.remove("deploy")))._tag, "Success");
   assert.equal(existsSync(join(directory, "deploy")), false);
-  assert.ok(existsSync(join(agentsDirectory, "deploy", "SKILL.md")), "theirs is untouched");
+  assert.match(readFileSync(join(agentsDirectory, "deploy", "SKILL.md"), "utf8"), /Original\./);
 });
 
-test("a name Pi loads from a folder or package its settings list is refused; one it turns off is free", async (t) => {
+test("Piano accepts names from user folders and packages without replacing their files", async (t) => {
   const { root, directory, piDirectory, run } = home(t);
   const listed = join(root, "listed-skills");
   write(listed, "listed", "name: listed\ndescription: From settings.");
@@ -231,20 +232,19 @@ test("a name Pi loads from a folder or package its settings list is refused; one
     join(root, ".pi", "agent", "settings.json"),
     JSON.stringify({ skills: [listed, "-skills/off"], packages: [pkg] }),
   );
-  for (const name of ["listed", "packaged"]) {
+  for (const name of ["listed", "packaged", "off"]) {
     const draft = { name, description: "Mine.", instructions: "Go." };
-    for (const result of [await run((s) => s.propose(draft)), await run((s) => s.create(draft))])
-      assert.deepEqual(
-        [refusal(result).detail, refusal(result).field],
-        [`A skill named ${name} already exists.`, "name"],
-        name,
-      );
-    assert.equal(existsSync(join(directory, name)), false, "a refused create writes nothing");
+    const proposed = await run((s) => s.propose(draft));
+    assert.ok(proposed._tag === "Success");
+    assert.equal(proposed.success.change, "create");
+    assert.equal((await run((s) => s.create(draft)))._tag, "Success");
+    assert.match(readFileSync(join(directory, name, "SKILL.md"), "utf8"), /Go\./);
   }
-  const free = await run((s) =>
-    s.create({ name: "off", description: "Mine.", instructions: "Go." }),
+  assert.match(readFileSync(join(listed, "listed", "SKILL.md"), "utf8"), /From settings\./);
+  assert.match(
+    readFileSync(join(pkg, "skills", "packaged", "SKILL.md"), "utf8"),
+    /From a package\./,
   );
-  assert.equal(free._tag, "Success", "Pi does not load a skill its settings turn off");
 });
 
 test("a create names the field it refuses and never overwrites a skill", async (t) => {
@@ -259,8 +259,8 @@ test("a create names the field it refuses and never overwrites a skill", async (
     assert.equal(refusal(await create(name)).field, "name", name);
   const taken = refusal(await create("taken"));
   assert.deepEqual([taken.detail, taken.field], ["A skill named taken already exists.", "name"]);
-  assert.equal(refusal(await create("pi-own")).field, "name", "a name Pi already loads");
-  assert.equal(refusal(await create("agents-own")).field, "name", "a name Pi loads from ~/.agents");
+  assert.equal((await create("pi-own"))._tag, "Success");
+  assert.equal((await create("agents-own"))._tag, "Success");
   assert.equal(refusal(await create("ok", "  ")).field, "description");
   assert.equal(refusal(await create("ok", "D.", "\n")).field, "instructions");
   const max = "x".repeat(TEXT_MAX);
@@ -350,7 +350,7 @@ test("a name YAML would read as a number is written and listed as the skill's na
   assert.equal((await run((skills) => skills.remove("2024")))._tag, "Success");
 });
 
-test("Pi loads the skills in Piano's folder through --skill, and only Piano's Pi does", async (t) => {
+test("Piano skills override user skills in a real Pi, and deleting them restores the user version", async (t) => {
   const { directory, run } = home(t);
   await run((skills) =>
     skills.create({
@@ -372,11 +372,20 @@ process.env.PI_TELEMETRY = "0";
 globalThis.fetch = () => Promise.resolve(new Response("offline", { status: 404 }));
 await import(${JSON.stringify(pathToFileURL(defaultPiCli().cli).href)});`,
   );
+  write(
+    join(root, "agent", "skills"),
+    "release-notes",
+    "name: release-notes\ndescription: User notes.",
+  );
+  write(join(root, ".agents", "skills"), "unrelated", "name: unrelated\ndescription: Unrelated.");
   const skillCommands = (skills: readonly string[]) =>
     Effect.runPromise(
       Effect.flatMap(PiSessions, (sessions) => sessions.probe(root)).pipe(
         Effect.map((probe) =>
-          probe.commands.filter((c) => c.source === "skill").map((c) => [c.name, c.description]),
+          probe.commands
+            .filter((c) => c.source === "skill")
+            .map((c) => [c.name, c.description])
+            .sort((a, b) => a[0]!.localeCompare(b[0]!)),
         ),
         Effect.provide(PiSessionsLive),
         Effect.provide(NodeServices.layer),
@@ -384,13 +393,28 @@ await import(${JSON.stringify(pathToFileURL(defaultPiCli().cli).href)});`,
           node: process.execPath,
           cli: shim,
           extraArgs: ["--no-extensions"],
-          skills,
+          extensions: skills,
         }),
         Effect.timeout("40 seconds"),
       ),
     );
-  assert.deepEqual(await skillCommands([directory]), [["skill:release-notes", "Writes notes."]]);
-  assert.deepEqual(await skillCommands([]), [], "a Pi run without Piano's folder does not load it");
+  assert.deepEqual(await skillCommands([directory]), [
+    ["skill:release-notes", "Writes notes."],
+    ["skill:unrelated", "Unrelated."],
+  ]);
+  assert.deepEqual(await skillCommands([]), [
+    ["skill:release-notes", "User notes."],
+    ["skill:unrelated", "Unrelated."],
+  ]);
+  assert.equal((await run((skills) => skills.remove("release-notes")))._tag, "Success");
+  assert.deepEqual(await skillCommands([directory]), [
+    ["skill:release-notes", "User notes."],
+    ["skill:unrelated", "Unrelated."],
+  ]);
+  assert.match(
+    readFileSync(join(root, "agent", "skills", "release-notes", "SKILL.md"), "utf8"),
+    /User notes\./,
+  );
 });
 
 test("an update replaces only a skill Piano created, and a new Pi loads the new content", async (t) => {
@@ -454,7 +478,10 @@ await import(${JSON.stringify(pathToFileURL(defaultPiCli().cli).href)});`,
   const commands = await Effect.runPromise(
     Effect.flatMap(PiSessions, (sessions) => sessions.probe(root)).pipe(
       Effect.map((probe) =>
-        probe.commands.filter((c) => c.source === "skill").map((c) => [c.name, c.description]),
+        probe.commands
+          .filter((c) => c.source === "skill")
+          .map((c) => [c.name, c.description])
+          .sort((a, b) => a[0]!.localeCompare(b[0]!)),
       ),
       Effect.provide(PiSessionsLive),
       Effect.provide(NodeServices.layer),
@@ -462,7 +489,7 @@ await import(${JSON.stringify(pathToFileURL(defaultPiCli().cli).href)});`,
         node: process.execPath,
         cli: shim,
         extraArgs: ["--no-extensions"],
-        skills: [directory],
+        extensions: [directory],
       }),
       Effect.timeout("40 seconds"),
     ),

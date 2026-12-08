@@ -2,7 +2,6 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync }
 import { dirname, join } from "node:path";
 import { loadSkillsFromDir } from "@earendil-works/pi-coding-agent";
 import { Context, Effect, Layer } from "effect";
-import { agentDir } from "../../../server/shared/PiEnv.ts";
 import { skillFile as fileOf } from "../contracts/library.ts";
 import type {
   UserSkill,
@@ -15,9 +14,8 @@ import { pianoFolder } from "./PianoFolders.ts";
 
 export const UserSkillsEnvironment = Context.Reference<{
   directory: () => string;
-  agentDir: () => string;
 }>("piano/UserSkillsEnvironment", {
-  defaultValue: () => ({ directory: () => pianoFolder("skills"), agentDir }),
+  defaultValue: () => ({ directory: () => pianoFolder("skills") }),
 });
 
 export class UserSkills extends Context.Service<
@@ -73,8 +71,6 @@ export const UserSkillsLive = Layer.effect(
 
     const library = makeLibrary<UserSkill, UserSkillCreate>({
       kind: "skill",
-      folder: root,
-      agentDir: environment.agentDir,
       shelf: async () => pianoSkills(root()),
       find: async (name) => pianoSkills(root()).get(name),
       occupied: (name) =>

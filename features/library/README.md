@@ -12,6 +12,8 @@ Use a **prompt** for a message you send often, such as a request to draft releas
 
 Open **Settings → Skills → New skill**. Give the skill a name such as `review-changes`, describe when to use it, and enter the steps you want Pi to follow. Choose **Create skill**.
 
+A Piano skill takes precedence over other skills with the same name in Piano sessions. The original files stay untouched; deleting the Piano skill makes the other version available again in new sessions. Creating a second Piano skill with the same name is refused; edit the existing one instead.
+
 In a new session, enter `/skill:review-changes` to use it. If you want to choose every time the skill runs, turn on **Disable model invocation** when creating it.
 
 ## Review a change from a session

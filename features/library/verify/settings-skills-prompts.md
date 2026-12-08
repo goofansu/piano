@@ -61,8 +61,16 @@ Preconditions: a seeded launch. Mod+K is `Control+k` on Linux, `Meta+k` on macOS
     Search `prompt` or `skill` for `Prompts` / `Skills`; the query `settings` does not match them.
 - Side effects: Settings CRUD starts no user session. A cold Settings deep link can start a
   catalog `probe` for the underlying directory; count probes separately. A new session's fake-Pi
-  `start` audit gains `--prompt-template "$RUN/db/prompts"` and `--skill "$RUN/db/skills"` (paths under the run's
+  `start` audit gains `--prompt-template "$RUN/db/prompts"` and `--extension "$RUN/db/skills"` (paths under the run's
   database dir); proving a template reaches Pi needs a real or scripted model, not fake Pi.
+
+## Skill precedence
+
+Seed a same-name skill under the scratch Pi agent's `skills` directory before `new-skill`.
+Creation must succeed, and the original file must remain unchanged. Creating that name again
+in Piano must fail. `test/integration/library/UserSkills.test.ts` checks the real Pi command
+catalog selects Piano's version and restores the user version after deletion; fake Pi cannot
+prove precedence.
 
 ## Gotchas
 

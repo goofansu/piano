@@ -14,7 +14,13 @@ const promptCommands = args
   .flatMap((dir) => readdirSync(dir).filter((name) => name.endsWith(".md")))
   .map((name) => ({ name: name.slice(0, -3), source: "prompt" }));
 const skillCommands = args
-  .flatMap((a, i) => (a === "--skill" && existsSync(args[i + 1]) ? [args[i + 1]] : []))
+  .flatMap((a, i) => {
+    const path = args[i + 1];
+    if (a === "--skill" && existsSync(path)) return [path];
+    if (a !== "--extension" || !existsSync(join(path, "package.json"))) return [];
+    const manifest = JSON.parse(readFileSync(join(path, "package.json"), "utf8"));
+    return (manifest.pi?.skills ?? []).map((entry) => join(path, entry));
+  })
   .flatMap((dir) =>
     readdirSync(dir)
       .filter((name) => existsSync(join(dir, name, "SKILL.md")))
