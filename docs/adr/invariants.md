@@ -91,11 +91,12 @@ Discover worktrees with Git (`git worktree list --porcelain -z` and `git rev-par
 the sidebar needs only each worktree's path, branch, detached state and whether Git can prune it. Do not
 collect per-worktree status such as dirty or in-progress operations in discovery; it costs a
 `git status` per worktree on every refresh. A feature that needs it reads it for the one workspace it
-concerns. Only a dispatched session start creates a worktree; a session started in a linked worktree made
-elsewhere registers it. Creation
-runs `git worktree add` for a new branch on the repository's default branch, beside the main
-checkout at `<main checkout>.<branch>`, and records the base it used. It runs no setup hooks and
-copies no ignored files.
+concerns. A session started in a linked worktree made elsewhere registers it. Contributors create
+task worktrees directly with Git from fetched `origin/main`, or an explicitly requested base
+([ADR 0008](0008-direct-worktrees-without-dispatch.md)). The retained session-creation protocol
+can still request a worktree: it runs `git worktree add` for a new branch on the repository's
+default branch, beside the main checkout at `<main checkout>.<branch>`, and records the base it
+used. It runs no setup hooks and copies no ignored files.
 Direct Git reads/snapshots for exact revision capture and validation are allowed; summary observations
 are not authoritative proof that a particular candidate passed checks.
 

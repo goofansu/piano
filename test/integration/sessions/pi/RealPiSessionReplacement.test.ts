@@ -183,6 +183,13 @@ test(
           ]);
           assert.deepEqual(readdirSync(fixture.sessionDir).sort(), before, "no session file added");
           assert.equal(yield* firstText(sessionA), "HISTORY_A");
+          const child = yield* hosts.create({
+            cwd: a.cwd,
+            options: { dispatchedFrom: "session-a" },
+          });
+          const childState = yield* child.state;
+          assert.equal(childState.dispatchedFrom, "session-a");
+          yield* hosts.release(a.cwd, childState.sessionId);
           yield* hosts.release(a.cwd, "session-a");
           yield* hosts.release(b.cwd, "session-b");
         }),

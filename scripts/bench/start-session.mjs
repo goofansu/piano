@@ -145,8 +145,10 @@ try {
       }
       if (!fake) {
         assert.equal(modelCalls, samples.length);
-        for (const name of ["piano_start_session", "ask_user", "piano_save_skill"])
+        for (const name of ["ask_user", "piano_save_skill"])
           assert.ok(modelTools.has(name), `Pi loaded ${name}`);
+        for (const name of ["piano_start_session", "piano_wait_sessions", "piano_session_status"])
+          assert.equal(modelTools.has(name), false, `Pi retired ${name}`);
       }
       writeFileSync(
         join(page.evidence, "samples.json"),

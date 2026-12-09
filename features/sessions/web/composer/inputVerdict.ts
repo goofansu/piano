@@ -1,4 +1,4 @@
-import type { PromptSubmission, ServerMessage } from "../wire.ts";
+import type { PromptSubmission, ServerMessage } from "../../../../shared/wire.ts";
 
 export interface InputVerdict {
   readonly outcome: Exclude<PromptSubmission["outcome"], "submitting">;

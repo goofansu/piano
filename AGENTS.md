@@ -76,15 +76,11 @@ private authenticated access (INV-11).
 
 ## Branches
 
-- For a new implementation task, investigate here first, then use `piano_start_session` to dispatch
-  into a dedicated worktree when available. Give the child the observed problem, scope and acceptance
-  check. Explicitly delegated research may start directly in a child.
-- Implement directly only when this session already owns the task in its dedicated worktree, the
-  user requests it, or dispatch is unavailable.
-- Use a dedicated branch and worktree; reuse the one already assigned to the task. Run subsequent
-  commands from that worktree.
-- Before creating a worktree, fetch `origin` and base it on `origin/main` unless the task explicitly
-  requires another base.
+- Investigate the task first, then implement in a dedicated branch and worktree. Reuse the one
+  already assigned to the task; run subsequent commands there.
+- When a task needs a new worktree, create it directly with Git using the
+  [worktree workflow](docs/development.md#task-worktrees). Fetch `origin` first and base the new
+  branch on `origin/main` unless the task explicitly requires another base.
 - Complete worktree tasks by passing [Verification](#verification), committing, pushing and opening
   a PR for the user's review and merge. If checks cannot pass or the next step needs a user decision,
   stop and ask, naming the blocker.

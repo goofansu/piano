@@ -20,7 +20,6 @@ test("Piano's extensions are resolved from the installation, never from the sess
   const expected = [
     installed("sessions/extension/piano-session"),
     installed("projects/extension"),
-    installed("dispatch/extension"),
     installed("sessions/extension/piano-ask-user"),
     installed("library/extension"),
     installed("radius/extension"),

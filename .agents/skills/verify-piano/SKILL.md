@@ -1,6 +1,6 @@
 ---
 name: verify-piano
-description: Launch an isolated scratch Piano (own database, Pi dirs and HOME, fake Pi, throwaway Git repo, backend plus Vite UI on free loopback ports), check it with a read-only doctor, drive the web UI with the repo's browser harness or the installed agent-browser and the dispatch CLI, keep evidence that survives cleanup, and tear down by recorded PID. Use whenever a Piano change needs its user-visible behavior proved.
+description: Launch an isolated scratch Piano (own database, Pi dirs and HOME, fake Pi, throwaway Git repo, backend plus Vite UI on free loopback ports), check it with a read-only doctor, drive the web UI with the repo's browser harness or the installed agent-browser, keep evidence that survives cleanup, and tear down by recorded PID. Use whenever a Piano change needs its user-visible behavior proved.
 ---
 
 # Verify Piano
@@ -77,10 +77,7 @@ Run it first, and again whenever anything looks off. It changes nothing.
    render; never reuse them across pages. Read the session header with
    `ab.sh "$RUN" eval "document.querySelector('main header').innerText"`.
 
-3. **The dispatch CLI** (`scripts/dispatch-session.ts`) after `. "$RUN/run.env"`; see
-   [`features/dispatch/verify/session-dispatch.md`](../../../features/dispatch/verify/session-dispatch.md).
-
-4. **HTTP** for side effects, with `Origin: $ORIGIN` on anything but GET:
+3. **HTTP** for side effects, with `Origin: $ORIGIN` on anything but GET:
    `curl -s "$API_URL/api/folders"`;
    `curl -s -X POST -H "Origin: $ORIGIN" -d '{}' "$API_URL/api/session/changes?workspaceId=<id>&sessionId=<sessionId>"`.
    Workspace IDs come from `/api/folders` (`folders[].worktrees[].workspace.id`).

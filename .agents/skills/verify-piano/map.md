@@ -62,9 +62,6 @@ Add a recipe to [Features](#features) when you create one. Link each recipe to t
   Docs: [Review project activity](../../../features/projects/project-centered-ux.md).
 - [Project home](../../../features/projects/verify/project-home.md).
   Docs: [Projects](../../../features/projects/README.md).
-- [Session dispatch](../../../features/dispatch/verify/session-dispatch.md).
-  Docs: [Delegate work to another session](../../../features/dispatch/README.md),
-  [Start or continue a session](../../../features/sessions/README.md).
 - [Changes and files](../../../features/workspace/verify/changes-and-files.md).
   Docs: [Work with a checkout](../../../features/workspace/README.md).
 - [Settings › Skills and Prompts](../../../features/library/verify/settings-skills-prompts.md).
@@ -104,15 +101,13 @@ needs a check none of these steps makes.
 Report entry points individually: one visited path does not prove every branch in a recipe.
 Keep these prerequisites visible when using the default launch:
 
-- The dispatch recipe's Enter a value dialog needs `--fake-pi dialogs`; the browser fake also
-  supports the separate Which checks? inline-question recipe in [Open and continue a session](../../../features/navigation/verify/open-session.md).
-  See [Session dispatch](../../../features/dispatch/verify/session-dispatch.md). Neither fake proves that an agent-authored library
-  save writes only the approved file; see [Settings › Skills and Prompts](../../../features/library/verify/settings-skills-prompts.md#gotchas).
+- The browser fake supports the Which checks? inline-question recipe in
+  [Open and continue a session](../../../features/navigation/verify/open-session.md). It does not prove
+  that an agent-authored library save writes only the approved file; see
+  [Settings › Skills and Prompts](../../../features/library/verify/settings-skills-prompts.md#gotchas).
 - The dialogs fake can supply confirmed artifact results for the header menu, but does not
   publish to Radius or prove authenticated link access; see
   [Open and continue a session](../../../features/navigation/verify/open-session.md#driving-it-with-agent-browser).
-- Dispatch extension waits, parent tool rows and child backlinks need real Pi/scripted model
-  evidence; the CLI recipe proves creation, inheritance and status, not those UI paths.
 - Voice input requires the setup described in
   [Settings › Preferences › Voice input](../../../features/voice-input/verify/settings-voice-input.md#gotchas). A fake echo or an unsigned-in page
   does not establish transcription or secret checking. The committed
