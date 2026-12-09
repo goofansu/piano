@@ -47,6 +47,21 @@ The [browser](../web/src/app) and [server](../server/app) compose features. Reus
 - Stylelint does not see `var(--…)` inside TSX class names or `style` props. List a custom
   property that a component sets at runtime in `stylelint.config.mjs`.
 
+## Task worktrees
+
+Investigate in the current checkout and reuse a branch/worktree already assigned to the task.
+Otherwise choose a new task branch and an unused sibling path, then run:
+
+```sh
+git fetch origin
+git worktree add -b task-name ../piano.task-name origin/main
+cd ../piano.task-name
+```
+
+Use another base only when the task explicitly requires it. Continue implementation and checks
+in that worktree; keep verification, commit, push and PR review requirements from
+[AGENTS.md](../AGENTS.md#branches).
+
 ## Tests
 
 Look in `features/<feature>/test/` for behavior owned by one feature, [`test/integration/<feature>/`](../test/integration) for interactions between modules or features, and [`test/browser/`](../test/browser) for journeys through the running app.
@@ -69,12 +84,11 @@ Read where they are used: `grep -rn "process\.env\." features server scripts web
 installation, before the session arguments, so a repository cannot supply or shadow them and a
 `-e` in `PIANO_PI_ARGS` adds an extension instead of replacing Piano's.
 
-### Session dispatch
+### Session endpoint
 
 `features/dispatch/server/SessionEndpoint.ts` gives each Pi child `PIANO_SESSION_WS_URL` and
 `PIANO_SESSION_ORIGIN`. The origin is chosen from the configured set, never added to it, so
-starting a child cannot widen the [origin policy](#browser-origins). See
-[Delegate work to another session](../features/dispatch/README.md).
+starting a child cannot widen the [origin policy](#browser-origins).
 
 ### Registry storage
 

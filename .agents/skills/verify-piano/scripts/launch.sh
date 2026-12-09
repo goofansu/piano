@@ -90,9 +90,6 @@ WEB_URL=$WEB_URL
 ORIGIN=$WEB_URL
 EXPECTED_SHA=$(git -C "$ROOT" rev-parse HEAD)
 AB_SESSION=verify-$RUN_ID
-# For scripts/dispatch-session.ts against this instance:
-export PIANO_SESSION_WS_URL=ws://127.0.0.1:$PORT/ws
-export PIANO_SESSION_ORIGIN=$WEB_URL
 EOF
 
 cd "$ROOT"

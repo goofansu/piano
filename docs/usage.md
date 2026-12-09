@@ -10,7 +10,6 @@ To start your first session, open **Settings → Providers** and sign in if Pi d
 | Choose a model or change how much effort it spends on an answer | [Choose a model and effort level](../features/models/README.md) |
 | Dictate a message and edit it before sending | [Dictate a message](../features/voice-input/README.md) |
 | Read a file, inspect a diff, or check a pull request | [Work with a checkout](../features/workspace/README.md) |
-| Give part of a task to a separate session | [Delegate work to another session](../features/dispatch/README.md) |
 
 ## Find and organize work
 

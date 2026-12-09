@@ -5,7 +5,6 @@ import {
   isFileType,
   MAX_SINGLE_ATTACHMENT_BYTES,
 } from "../../../../shared/session/attachments.ts";
-import { inputVerdictOf } from "../../../../shared/session/inputVerdict.ts";
 import type { SendDisposition } from "../../../../shared/transport/ws.ts";
 import {
   type DraftKey,
@@ -18,6 +17,7 @@ import {
   attachmentType,
   mebibytes,
 } from "../../contracts/attachments.ts";
+import { inputVerdictOf } from "./inputVerdict.ts";
 
 export const appendParagraph = (existing: string, text: string) =>
   `${existing}${existing.trim() ? "\n\n" : ""}${text}`;

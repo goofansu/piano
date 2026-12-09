@@ -34,8 +34,9 @@ operations or a prescribed development methodology. Use the [glossary](../../GLO
    selected checkout, including project MCP overrides. Forward supported RPC extension UI and state.
    Document terminal-only limitations instead of promising arbitrary TUI rendering in a browser.
    Pi remains authoritative for session semantics and history.
-3. **Use Git for the worktree lifecycle.** Discover worktrees with Git, and create one only for a
-   dispatched session start, with `git worktree add` (INV-06). Piano does not remove worktrees.
+3. **Use Git for the worktree lifecycle.** Discover worktrees with Git and create them with
+   `git worktree add` (INV-06). [ADR 0008](0008-direct-worktrees-without-dispatch.md) supersedes
+   the dispatched-start-only workflow. Piano does not remove worktrees.
    Piano owns workspace identity, processes and integration policy.
    Direct Git operations for snapshots, revision identity and precise validation are complementary.
    Herdr remains an optional sibling interface.

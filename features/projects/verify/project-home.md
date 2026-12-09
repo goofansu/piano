@@ -1,8 +1,7 @@
 # Project home
 
 - Project instructions reaching Pi need real Pi with a scripted loopback model: fake Pi ignores
-  the extension. `test/fixtures/RealPiDispatch.ts` is an infrastructure example, not an existing
-  assertion.
+  the extension. `scripts/bench/start-session.mjs` demonstrates that isolated runtime setup.
 ## Driving it with agent-browser
 
 Preconditions: a seeded launch.

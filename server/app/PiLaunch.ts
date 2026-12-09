@@ -8,7 +8,6 @@ export const defaultPiCli = () => ({
       new URL("../../features/sessions/extension/piano-session/index.ts", import.meta.url),
     ),
     fileURLToPath(new URL("../../features/projects/extension/index.ts", import.meta.url)),
-    fileURLToPath(new URL("../../features/dispatch/extension/index.ts", import.meta.url)),
     fileURLToPath(
       new URL("../../features/sessions/extension/piano-ask-user/index.ts", import.meta.url),
     ),
