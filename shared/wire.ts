@@ -410,22 +410,11 @@ export const Project = Schema.Struct({
   doneAt: Schema.optional(Schema.String),
 });
 export type Project = typeof Project.Type;
-export const SessionPullRequestLink = Schema.Struct({
-  url: Schema.String,
-  source: Schema.Literals(["branch", "manual"]),
-  apiHost: Schema.optional(Schema.Literal("github.int.exe.xyz")),
-  head: Schema.optional(Schema.String),
-  base: Schema.optional(Schema.String),
-  headRepo: Schema.optional(Schema.String),
-  baseRepo: Schema.optional(Schema.String),
-});
-export type SessionPullRequestLink = typeof SessionPullRequestLink.Type;
 export const SessionReference = Schema.Struct({
   cwd: Schema.String,
   sessionId: Schema.String,
   title: Schema.optional(Schema.String),
   workspaceId: Schema.String,
-  pullRequest: Schema.optional(Schema.NullOr(SessionPullRequestLink)),
   branch: Schema.NullOr(Schema.String),
   projectId: Schema.optional(Schema.String),
   archived: Schema.Boolean,
@@ -551,13 +540,6 @@ export const SessionStatusFacts = Schema.Struct({
     Schema.Struct({
       branch: Schema.NullOr(Schema.String),
       files: Schema.Number,
-      pullRequest: Schema.NullOr(
-        Schema.Struct({
-          number: Schema.Number,
-          url: Schema.String,
-          state: Schema.NullOr(Schema.String),
-        }),
-      ),
     }),
   ),
 });

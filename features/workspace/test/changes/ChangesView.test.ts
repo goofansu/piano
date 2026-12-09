@@ -11,7 +11,6 @@ import {
   type Disclosure,
   fileMessage,
   initialDisclosure,
-  pullRequestTrigger,
   refreshKey,
   toggleEvery,
   toggleFile,
@@ -42,7 +41,6 @@ const changes = (
     status: "ready",
     head: "abc",
     branch: "main",
-    pullRequestFromBranch: false,
     comparison: { scope: "uncommitted", base: "abc" },
     scopes: [
       { scope: "branch", available: false, reason: "main is the base branch." },
@@ -91,32 +89,6 @@ test("only a new checkout-changing tool result or a streaming change asks for a 
     base,
   );
   assert.notEqual(refreshKey(session([msg("1", "tool_result", "edit")], true)), base);
-});
-
-test("Changes reads again when the pull request's recorded branches move, not only its URL", () => {
-  const url = "https://github.com/o/r/pull/7";
-  const saved = { url, source: "manual" as const };
-  const recorded = {
-    ...saved,
-    head: "feat",
-    headRepo: "o/r",
-    base: "main",
-    baseRepo: "o/r",
-  };
-  const unlinked = pullRequestTrigger(undefined);
-  assert.equal(pullRequestTrigger(null), unlinked, "removed reads like never linked");
-  assert.notEqual(pullRequestTrigger(saved), unlinked, "linking reads again");
-  assert.notEqual(pullRequestTrigger(recorded), pullRequestTrigger(saved), "branches recorded");
-  assert.notEqual(
-    pullRequestTrigger({ ...recorded, base: "release" }),
-    pullRequestTrigger(recorded),
-    "retargeted",
-  );
-  assert.equal(
-    pullRequestTrigger({ ...recorded, source: "branch" }),
-    pullRequestTrigger(recorded),
-    "how the link was made does not change what Changes compares with",
-  );
 });
 
 test("a response for another workspace, or a failed read, is rejected", () => {
@@ -264,7 +236,6 @@ test("a refresh keeps a collapsed file collapsed and an opened large file open",
 test("a failed refresh keeps the previous files with a stale note", () => {
   const view = sheet(changes([["a.ts", 2]]), { error: "network down" });
   assert.equal(view.body.kind, "files");
-  assert.equal(view.pullRequestFromBranch, false);
   assert.deepEqual(view.staleNote, {
     text: "Refresh failed. Showing previous changes.",
     detail: "network down",
@@ -277,7 +248,6 @@ test("a first read that fails shows one unavailable body and nothing of a read",
   const view = sheet(null, { error: "not a git repository" });
   assert.deepEqual(view.body, { kind: "failed", detail: "not a git repository" });
   assert.equal(view.staleNote, undefined);
-  assert.equal(view.pullRequestFromBranch, undefined);
   assert.equal(view.changes, undefined);
   assert.deepEqual(toggleEvery(initialDisclosure, view), initialDisclosure);
 });
@@ -369,7 +339,6 @@ test("an unavailable scope is the body's reason, with the menu still offering th
       status: "unavailable",
       head: "abc",
       branch: "main",
-      pullRequestFromBranch: false,
       scope: "branch",
       detail: "main is the base branch.",
       scopes: [

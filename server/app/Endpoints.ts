@@ -10,14 +10,12 @@ import { webhookEndpoints } from "../../features/webhooks/contracts/http.ts";
 import { changesEndpoints } from "../../features/workspace/contracts/changes/http.ts";
 import { fileEndpoints } from "../../features/workspace/contracts/files/http.ts";
 import { folderEndpoints } from "../../features/workspace/contracts/folders/http.ts";
-import { pullRequestEndpoints } from "../../features/workspace/contracts/pull-requests/http.ts";
 
 export const Endpoints = {
   ...folderEndpoints,
   ...fileEndpoints,
   ...changesEndpoints,
   ...sharingEndpoints,
-  ...pullRequestEndpoints,
   ...composerEndpoints,
   ...webhookEndpoints,
   ...libraryEndpoints,

@@ -72,11 +72,6 @@ test("INV-01/07: SQLite preserves all metadata, order, hidden folders and path a
         archived: false,
         projectId: "project-1",
         stats,
-        pullRequest: {
-          url: "https://github.com/example/repo/pull/1",
-          source: "branch",
-          apiHost: "github.int.exe.xyz",
-        },
       },
       {
         cwd: folder,
@@ -84,7 +79,6 @@ test("INV-01/07: SQLite preserves all metadata, order, hidden folders and path a
         createdAt: "then",
         updatedAt: "now",
         archived: true,
-        pullRequest: null,
       },
       { cwd: alias, sessionId: "other", createdAt: "then", updatedAt: "now", archived: false },
     ],
@@ -102,7 +96,7 @@ test("INV-01/07: SQLite preserves all metadata, order, hidden folders and path a
   const upgraded = new DatabaseSync(f.dbPath, { readOnly: true }),
     backup = new DatabaseSync(`${f.dbPath}.v1-backup`, { readOnly: true });
   try {
-    assert.equal(upgraded.prepare("PRAGMA user_version").get()!.user_version, 21);
+    assert.equal(upgraded.prepare("PRAGMA user_version").get()!.user_version, 22);
     assert.deepEqual(
       upgraded
         .prepare("SELECT name FROM pragma_table_info('projects')")
@@ -288,7 +282,7 @@ test("INV-01: a worktree's observed branch replaces its last-known one in one wr
   ]);
 });
 
-test("INV-01: a session with every optional field set, linked without an API host, survives restart", async (t) => {
+test("INV-01: a session with every optional field set, survives restart", async (t) => {
   const f = fixture(t),
     folder = join(f.root, "folder"),
     worktree = join(f.root, "folder.feature");
@@ -325,55 +319,11 @@ test("INV-01: a session with every optional field set, linked without an API hos
         pinned: true,
         changesScope: "branch",
         stats: { cost: 1, statsUpdatedAt: 2 },
-        pullRequest: {
-          url: "https://github.com/example/repo/pull/2",
-          source: "manual",
-          head: "feature",
-          base: "main",
-          headRepo: "fork/repo",
-          baseRepo: "example/repo",
-        },
       },
     ],
   };
   seedRegistry(f.dbPath, original);
   assert.deepEqual(await f.get(), original);
-});
-
-test("version-11 links migrate without inventing repository proof, then persist refreshed fork identity", async (t) => {
-  const f = fixture(t),
-    cwd = join(f.root, "repo");
-  const link = {
-    url: "https://github.com/upstream/repo/pull/7",
-    source: "manual" as const,
-    head: "feature",
-    base: "main",
-  };
-  await f.run(
-    Effect.gen(function* () {
-      const registry = yield* Registry;
-      yield* registry.addSession(cwd, "one");
-      const session = (yield* registry.get).sessions[0]!;
-      yield* registry.setSessionLink(session, "pullRequest", link);
-    }),
-  );
-  const legacy = new DatabaseSync(f.dbPath);
-  try {
-    legacy.exec(
-      "ALTER TABLE sessions DROP COLUMN pull_request_head_repo; ALTER TABLE sessions DROP COLUMN pull_request_base_repo; PRAGMA user_version = 11;",
-    );
-  } finally {
-    legacy.close();
-  }
-  assert.deepEqual((await f.get()).sessions[0]?.pullRequest, link);
-  const qualified = { ...link, headRepo: "fork/repo", baseRepo: "upstream/repo" };
-  await f.run(
-    Effect.gen(function* () {
-      const registry = yield* Registry;
-      yield* registry.setSessionLink((yield* registry.get).sessions[0]!, "pullRequest", qualified);
-    }),
-  );
-  assert.deepEqual((await f.get()).sessions[0]?.pullRequest, qualified);
 });
 
 test("version-16 retires session sharing: a saved Radius link is dropped and its session kept", async (t) => {
@@ -400,7 +350,7 @@ test("version-16 retires session sharing: a saved Radius link is dropped and its
   assert.deepEqual((await f.get()).sessions, [before]);
   const upgraded = new DatabaseSync(f.dbPath, { readOnly: true });
   try {
-    assert.equal(upgraded.prepare("PRAGMA user_version").get()!.user_version, 21);
+    assert.equal(upgraded.prepare("PRAGMA user_version").get()!.user_version, 22);
     assert.equal(
       upgraded
         .prepare("SELECT name FROM pragma_table_info('sessions')")
@@ -413,54 +363,6 @@ test("version-16 retires session sharing: a saved Radius link is dropped and its
   }
   await f.run(Effect.flatMap(Registry, (r) => r.pinSession(cwd, "shared", false)));
   assert.equal((await f.get()).sessions[0]?.pinned, undefined);
-});
-
-test("INV-01/07: a session link is set only on the same reference, not archived or recreated since, with that link unchanged", async (t) => {
-  const f = fixture(t),
-    cwd = join(f.root, "folder");
-  const linked = { url: "https://github.com/o/r/pull/1", source: "manual" as const };
-  await f.run(
-    Effect.gen(function* () {
-      const r = yield* Registry;
-      yield* r.addSession(cwd, "one", "One");
-      const expected = (yield* r.get).sessions[0]!;
-      const saved = yield* r.setSessionLink(expected, "pullRequest", linked);
-      assert.deepEqual(saved, { ...expected, pullRequest: linked });
-      assert.deepEqual(yield* r.current(saved!, "pullRequest"), saved);
-
-      assert.equal(
-        yield* r.setSessionLink(expected, "pullRequest", null),
-        undefined,
-        "a link changed since it was read is not overwritten",
-      );
-      assert.equal(yield* r.current(expected, "pullRequest"), undefined);
-
-      const latest = (yield* r.get).sessions[0]!;
-      const earlier = { ...latest, createdAt: "2000-01-01T00:00:00.000Z" };
-      assert.equal(
-        yield* r.setSessionLink(earlier, "pullRequest", null),
-        undefined,
-        "a recreated reference refuses a result read from its predecessor",
-      );
-      assert.equal(yield* r.current(earlier), undefined);
-
-      yield* r.archiveSession(cwd, "one");
-      assert.equal(yield* r.setSessionLink(latest, "pullRequest", null), undefined);
-      assert.equal(yield* r.current(latest), undefined, "archived since it was read");
-      const archived = (yield* r.get).sessions[0]!;
-      assert.equal(
-        yield* r.setSessionLink(archived, "pullRequest", null),
-        undefined,
-        "a reference read as archived refuses a link write",
-      );
-    }),
-  );
-  const persisted = (await f.get()).sessions[0];
-  assert.deepEqual(
-    persisted && [persisted.archived, persisted.pullRequest],
-    [true, linked],
-    "links persist across restart",
-  );
 });
 
 test("PIN-152: version-16 migration preserves references and introduces durable retention generations", async (t) => {
@@ -523,7 +425,7 @@ test("PIN-167: an upgrade forgets every recorded base it cannot tie to a creatio
   assert.deepEqual((await f.get()).worktrees, expected);
   const reopened = new DatabaseSync(f.dbPath);
   try {
-    assert.equal(reopened.prepare("PRAGMA user_version").get()!.user_version, 21);
+    assert.equal(reopened.prepare("PRAGMA user_version").get()!.user_version, 22);
   } finally {
     reopened.close();
   }
@@ -564,7 +466,6 @@ test("PIN-152: reversible archive preserves metadata and refuses stale writes af
       const restored = (yield* r.get).sessions[0]!;
       assert.deepEqual(restored, { ...stale, retentionVersion: 2 });
       assert.equal(yield* r.current(stale), undefined);
-      assert.equal(yield* r.setSessionLink(stale, "pullRequest", null), undefined);
       assert.equal(
         yield* r.archiveSessions([stale]),
         0,
@@ -613,12 +514,6 @@ test("INV-01: every user write to a session reference refuses an archived refere
           "Session reference is unavailable. Refresh and try again.",
           name,
         );
-      const archived = before.sessions.find((s) => s.sessionId === "one")!;
-      assert.equal(
-        yield* r.setSessionLink(archived, "pullRequest", null),
-        undefined,
-        "setSessionLink",
-      );
       assert.deepEqual(yield* r.get, before, "no refused write changes Piano's database");
     }),
   );
@@ -655,7 +550,7 @@ for (const version of [4, 5, 6]) {
     assert.deepEqual(await f.get(), before, "reopening the upgraded database is idempotent");
     const stored = new DatabaseSync(f.dbPath, { readOnly: true });
     try {
-      assert.equal(stored.prepare("PRAGMA user_version").get()!.user_version, 21);
+      assert.equal(stored.prepare("PRAGMA user_version").get()!.user_version, 22);
       assert.deepEqual(
         stored
           .prepare(
@@ -973,11 +868,6 @@ test("PIN-50: metadata writes share unchanged collections and rows; value-equal 
         stats: { cost: 2, statsUpdatedAt: 3 },
       });
       yield* r.pinSession(cwd, "one", true);
-      const entry = (yield* r.get).sessions[0];
-      yield* r.setSessionLink(entry, "pullRequest", {
-        url: "https://github.com/o/r/pull/1",
-        source: "manual",
-      });
       saved = yield* r.get;
       for (const name of ["projects", "folders", "worktrees", "workspaces"] as const)
         assert.equal(saved[name], before[name], `${name} keeps its identity`);
@@ -986,7 +876,7 @@ test("PIN-50: metadata writes share unchanged collections and rows; value-equal 
       assert.notEqual(saved.sessions[0].updatedAt, "then");
       assert.equal(saved.sessions[0].title, "Pi name");
       assert.deepEqual(saved.workspaces, before.workspaces);
-      assert.equal(notifications, 4);
+      assert.equal(notifications, 3);
       const db = new DatabaseSync(f.dbPath, { readOnly: true });
       try {
         const revision = () => db.prepare("SELECT revision FROM registry_meta").get()!.revision;
@@ -997,12 +887,8 @@ test("PIN-50: metadata writes share unchanged collections and rows; value-equal 
         yield* r.removeSession(cwd, "missing");
         yield* r.touchSession(cwd, "missing");
         yield* r.mirrorSession(cwd, "one", { stats: { cost: 2, statsUpdatedAt: 3 } });
-        yield* r.setSessionLink(saved.sessions[0], "pullRequest", {
-          url: "https://github.com/o/r/pull/1",
-          source: "manual",
-        });
         assert.equal(yield* r.get, saved, "a true no-op retains the published state");
-        assert.equal(notifications, 4);
+        assert.equal(notifications, 3);
         assert.equal(revision(), priorRevision);
       } finally {
         db.close();
@@ -1170,4 +1056,74 @@ test("a project name fits the wire limit as the registry saves it: trimmed", () 
     JSON.stringify({ _tag: "save_project", project: { id: "p", name } });
   assert.doesNotThrow(() => decodeClientMessage(save(` ${"n".repeat(PROJECT_NAME_MAX)} `)));
   assert.throws(() => decodeClientMessage(save("n".repeat(PROJECT_NAME_MAX + 1))));
+});
+
+test("version-21 removes saved pull requests while preserving sessions and subsequent writes", async (t) => {
+  const f = fixture(t);
+  const cwd = join(f.root, "repo");
+  seedRegistry(f.dbPath, {
+    projects: [{ id: "p", name: "Project" }],
+    folders: [cwd],
+    sessions: [
+      {
+        cwd,
+        sessionId: "linked",
+        projectId: "p",
+        title: "Work",
+        createdAt: "then",
+        updatedAt: "now",
+        pinned: true,
+        changesScope: "branch",
+        stats: { cost: 2, statsUpdatedAt: 3 },
+      },
+      {
+        cwd,
+        sessionId: "archived",
+        createdAt: "before",
+        updatedAt: "after",
+        archived: true,
+        retentionVersion: 2,
+      },
+    ],
+  });
+  const before = await f.get();
+  const legacy = new DatabaseSync(f.dbPath);
+  try {
+    legacy.exec(`ALTER TABLE sessions ADD COLUMN pull_request_state TEXT NOT NULL DEFAULT 'discover';
+      ALTER TABLE sessions ADD COLUMN pull_request_url TEXT;
+      ALTER TABLE sessions ADD COLUMN pull_request_source TEXT;
+      UPDATE sessions SET pull_request_state = 'linked', pull_request_url = 'https://github.com/acme/repo/pull/7', pull_request_source = 'manual' WHERE session_id = 'linked';
+      PRAGMA user_version = 21;`);
+  } finally {
+    legacy.close();
+  }
+  assert.deepEqual(await f.get(), before);
+  const upgraded = new DatabaseSync(f.dbPath, { readOnly: true });
+  try {
+    assert.equal(upgraded.prepare("PRAGMA user_version").get()!.user_version, 22);
+    assert.equal(
+      upgraded
+        .prepare(
+          "SELECT count(*) AS n FROM pragma_table_info('sessions') WHERE name LIKE 'pull_request_%'",
+        )
+        .get()!.n,
+      0,
+    );
+  } finally {
+    upgraded.close();
+  }
+  await f.run(
+    Effect.gen(function* () {
+      const registry = yield* Registry;
+      yield* registry.pinSession(cwd, "linked", false);
+      yield* registry.addSession(cwd, "new");
+    }),
+  );
+  const after = await f.get();
+  assert.equal(after.sessions.find((s) => s.sessionId === "linked")?.pinned, undefined);
+  assert.ok(after.sessions.some((s) => s.sessionId === "new"));
+  assert.deepEqual(
+    after.sessions.find((s) => s.sessionId === "archived"),
+    before.sessions[1],
+  );
 });

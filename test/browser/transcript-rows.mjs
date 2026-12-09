@@ -115,7 +115,7 @@ const messages = [
       since: new Date(timestamp).toISOString(),
       needs: { title: "Enter a value", kind: "input", link: "http://127.0.0.1/s/rows-elsewhere" },
       lastAnswer: null,
-      changes: { branch: "main", files: 0, pullRequest: null },
+      changes: { branch: "main", files: 0 },
       link: "http://127.0.0.1/s/rows-elsewhere",
     }),
   ),

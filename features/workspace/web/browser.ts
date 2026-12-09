@@ -5,6 +5,3 @@ export * from "./files/WorkspaceFile.tsx";
 export * from "./files/fileApi.ts";
 export * from "./files/useSessionFiles.ts";
 export * from "./folders/FolderPicker.tsx";
-export * from "./pull-requests/SessionPullRequest.tsx";
-export * from "./pull-requests/pullRequestView.ts";
-export * from "./pull-requests/useSessionPullRequest.ts";

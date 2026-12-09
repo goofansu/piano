@@ -16,7 +16,6 @@ import { messageCommand } from "../features/sessions/web/composer/composerContro
 import { createDrafts, EMPTY_DRAFT } from "../features/sessions/web/composer/messageDraft.ts";
 import { sessionActivity, sessionPane } from "../features/sessions/web/sessionScreen.ts";
 import { WorkspaceChangesLive } from "../features/workspace/server/changes/WorkspaceChanges.ts";
-import { GitHubPullRequestsLive } from "../features/workspace/server/pull-requests/GitHubPullRequests.ts";
 import type { WorkspaceCommands } from "../features/workspace/server/WorkspaceCommands.ts";
 import { type ClientRequest, makeClientDispatch } from "../server/app/ClientDispatch.ts";
 import { SessionStatusLive } from "../server/app/FeatureServices.ts";
@@ -77,7 +76,6 @@ const run = <A, E>(
   sent.length = 0;
   discovered = undefined;
   const layer = SessionStatusLive.pipe(
-    Layer.provide(GitHubPullRequestsLive),
     Layer.provideMerge(WorkspaceChangesLive),
     Layer.provideMerge(PianoCoreLive({ idleMs: 0, discover })),
     Layer.provide(NodeServices.layer),

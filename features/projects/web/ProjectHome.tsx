@@ -6,7 +6,7 @@ import {
 } from "@features/projects/web/projectHomeView";
 import { ProjectCommandsMenu } from "@features/projects/web/Projects";
 import { cn } from "cn";
-import { GitPullRequestIcon, MessagesSquareIcon } from "lucide-react";
+import { MessagesSquareIcon } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import {
   Breadcrumb,
@@ -200,13 +200,6 @@ export function ProjectHome({
                     <ItemDescription className="flex min-w-0 items-center gap-1.5 text-xs">
                       <ActivityCue activity={s.cue} />
                       <SessionDetails folder={s.folder} branch={s.branch} />
-                      {s.pullRequest && (
-                        <span className="inline-flex shrink-0 items-center gap-1">
-                          <GitPullRequestIcon className="size-3 shrink-0" aria-hidden />
-                          <span className="sr-only">Pull request </span>
-                          {s.pullRequest}
-                        </span>
-                      )}
                     </ItemDescription>
                   </ListRow>
                 ))}

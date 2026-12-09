@@ -16,8 +16,6 @@ import { Webhooks, WebhooksLive } from "../../features/webhooks/server/index.ts"
 import {
   SessionChangesLive,
   WorkspaceChangesLive,
-  GitHubPullRequestsLive,
-  SessionPullRequestsLive,
   WorkspaceCommandsLive,
   FolderWorktreesLive,
 } from "../../features/workspace/server/index.ts";
@@ -51,8 +49,6 @@ export const PianoCoreLive = (options: PianoServicesOptions) =>
     Layer.provideMerge(PiSessionsLive),
   );
 
-export const PianoAdaptersLive = GitHubPullRequestsLive;
-
 export const PianoServicesLive = (options: PianoServicesOptions) =>
   Layer.mergeAll(
     PiSettingsLive,
@@ -63,7 +59,6 @@ export const PianoServicesLive = (options: PianoServicesOptions) =>
     VoiceInputLive,
     SessionStatusLive,
     SessionChangesLive,
-    SessionPullRequestsLive,
     SessionSharingLive,
     ProviderLoginLive,
   ).pipe(Layer.provideMerge(WorkspaceChangesLive), Layer.provideMerge(PianoCoreLive(options)));

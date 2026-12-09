@@ -883,7 +883,7 @@ test("a dispatch into a new worktree names its branch, and a status read reports
   const read = (
     needs: SessionStatus["needs"],
     lastAnswer: string | null,
-    changes: SessionStatus["changes"] = { branch: "task-a", files: 2, pullRequest: null },
+    changes: SessionStatus["changes"] = { branch: "task-a", files: 2 },
   ) =>
     result("q", {
       sessionId: "child-a",
@@ -929,7 +929,7 @@ test("a dispatch into a new worktree names its branch, and a status read reports
     ["child-a", "Session", "Finished", "Fixed."],
     "a session this transcript did not start is still named by its ID's row",
   );
-  const detached = { branch: null, files: 0, pullRequest: null };
+  const detached = { branch: null, files: 0 };
   assert.equal(
     dispatch([start, started, status, read(null, "Fixed.", detached)], "q")?.branch,
     "Detached HEAD",

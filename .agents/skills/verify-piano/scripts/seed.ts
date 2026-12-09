@@ -23,7 +23,6 @@ const sessions = [
     projectId: "verify",
     createdAt: ago(120),
     updatedAt: ago(60),
-    pullRequest: { url: "https://github.com/goofansu/piano/pull/222", source: "manual" },
   },
   { sessionId: "verify-loose", title: "Loose session", cwd: repo, createdAt: ago(30), updatedAt: ago(20) },
 ];

@@ -122,10 +122,26 @@ test("discovery exposes only GitHub repository identity from origin, including l
   assert.equal(await repository(linked), "example/repo");
   git(repo, "remote", "set-url", "origin", "https://github.com/other/project.git");
   assert.equal(await repository(repo), "other/project");
-  git(repo, "remote", "set-url", "origin", "https://gitlab.com/example/repo.git");
-  assert.equal(await repository(repo), undefined);
-  git(repo, "remote", "set-url", "origin", "https://user:password@github.com/example/repo.git");
-  assert.equal(await repository(repo), undefined);
+  for (const remote of [
+    "ssh://git@github.com/Owner/Repo.git",
+    "https://github.com/owner/repo/",
+    "https://github.int.exe.xyz/Owner/Repo.git",
+  ]) {
+    git(repo, "remote", "set-url", "origin", remote);
+    assert.equal(await repository(repo), "owner/repo", remote);
+  }
+  for (const remote of [
+    "https://gitlab.com/example/repo.git",
+    "https://user:password@github.com/example/repo.git",
+    "https://github.example.com/owner/repo.git",
+    "git@github.example.com:owner/repo.git",
+    "https://github.com.evil/owner/repo.git",
+    "https://github.int.exe.xyz.evil/owner/repo.git",
+    "/srv/git/repo.git",
+  ]) {
+    git(repo, "remote", "set-url", "origin", remote);
+    assert.equal(await repository(repo), undefined, remote);
+  }
 });
 
 test("discovery names each worktree's branch where it was pushed on GitHub, and nothing before", async (t) => {

@@ -909,16 +909,6 @@ test("a session's inspectors close when another session is selected, and opening
   p.navigation.openFile("docs/guide.md");
   assert.equal(p.path(), "/s/a", "a file preview never puts its path in the address bar");
 
-  p.navigation.openPullRequest();
-  assert.equal(p.navigation.getState().pullRequest, true);
-  assert.equal(
-    shownTabs(p.navigation).active,
-    "file:docs/guide.md",
-    "the PR opens over the nonmodal Inspector area without replacing it",
-  );
-  p.navigation.closePullRequest();
-
-  p.navigation.openPullRequest();
   p.navigation.select("/scratch", "b");
   p.selected("b");
   assert.deepEqual(
@@ -926,33 +916,9 @@ test("a session's inspectors close when another session is selected, and opening
     { tabs: [], active: null, area: "agent" },
     "another session starts on its Agent area with no tabs",
   );
-  assert.equal(p.navigation.getState().pullRequest, false);
   p.navigation.openChanges();
-  p.navigation.openPullRequest();
   p.navigation.openNew();
   assert.equal(p.navigation.getState().inspector, null, "the New page has no Inspector area");
-  assert.equal(p.navigation.getState().pullRequest, false);
-});
-
-test("Settings closes the pull request dialog, however it is reached", () => {
-  const p = page("/new");
-  p.registry();
-  p.navigation.select("/scratch", "a");
-  p.selected("a");
-  p.navigation.openSettings();
-  p.navigation.openPullRequest();
-  assert.equal(p.navigation.getState().settings, null, "the dialog opens over the session");
-  assert.equal(p.navigation.getState().pullRequest, true);
-  p.back();
-  assert.equal(p.navigation.getState().settings, "providers");
-  assert.equal(
-    p.navigation.getState().pullRequest,
-    false,
-    "leaving Settings does not bring back a dialog it covered",
-  );
-  p.navigation.openPullRequest();
-  p.navigation.openSettings();
-  assert.equal(p.navigation.getState().pullRequest, false);
 });
 
 test("choosing Changes again shows its one tab in place: no toggle, no duplicate, no history entry", () => {
@@ -1716,7 +1682,6 @@ test("a move that changes nothing notifies no one and leaves the address bar alo
   p.navigation.setSingle(false);
   p.navigation.setSingle(false);
   p.navigation.setPalette(false);
-  p.navigation.closePullRequest();
   p.navigation.closeSettings();
   p.navigation.showAgent();
   assert.equal(notified, 0, "an unchanged move notified a subscriber");

@@ -21,7 +21,6 @@ import {
   Directories,
   downloadWorkspaceFile,
   readWorkspaceFile,
-  SessionPullRequests,
 } from "../../features/workspace/server/index.ts";
 import {
   type Endpoint,
@@ -311,12 +310,6 @@ export const AppRouter = HttpRouter.use((router) =>
 
     yield* serve(Endpoints.shareSession, ({ session }) =>
       Effect.flatMap(SessionSharing, (sharing) => sharing.share(session)),
-    );
-    yield* serve(Endpoints.sessionPullRequest, ({ session }) =>
-      Effect.flatMap(SessionPullRequests, (prs) => prs.get(session)),
-    );
-    yield* serve(Endpoints.changeSessionPullRequest, ({ session, body }) =>
-      Effect.flatMap(SessionPullRequests, (prs) => prs.change(session, body)),
     );
 
     yield* serve(Endpoints.slashCommands, ({ body }) =>

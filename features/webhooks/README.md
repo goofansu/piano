@@ -17,7 +17,7 @@ Use a webhook to notify another service when Pi finishes a response, needs your 
 | `session.needs_input` | Pi needs you to answer a question. | The question and any choices. |
 | `session.failed` | A model turn fails after retries, or the Pi process closes unexpectedly. | Failure details and, where available, the latest answer. Stopping work yourself does not send this event. |
 
-Event deliveries can also include the session title and link, model, folder name, and linked pull request. Choose a receiver where those details and the response text can be shared.
+Event deliveries can also include the session title and link, model, and folder name. Choose a receiver where those details and the response text can be shared.
 
 If your receiver handles failures differently, check `failure.reason`. A value of `turn_failed` means the model turn failed after any retries. For a process exit, `exited` includes an exit code when one is available.
 

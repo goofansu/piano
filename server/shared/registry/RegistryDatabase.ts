@@ -59,9 +59,6 @@ interface Table<K extends Collection> {
   decode(row: Stored): Item<K>;
 }
 
-const pullRequestState = (link: Item<"sessions">["pullRequest"]) =>
-  link === undefined ? "discover" : link === null ? "removed" : "linked";
-
 const codecs: { readonly [K in Collection]: Table<K> } = {
   projects: {
     name: "projects",
@@ -148,15 +145,7 @@ const codecs: { readonly [K in Collection]: Table<K> } = {
       "archived",
       "pinned",
       "stats",
-      "pull_request_state",
-      "pull_request_url",
-      "pull_request_source",
-      "pull_request_api_host",
       "position",
-      "pull_request_head",
-      "pull_request_base",
-      "pull_request_head_repo",
-      "pull_request_base_repo",
       "changes_scope",
       "retention_version",
     ],
@@ -172,15 +161,7 @@ const codecs: { readonly [K in Collection]: Table<K> } = {
       Number(s.archived),
       Number(!!s.pinned),
       s.stats === undefined ? null : JSON.stringify(s.stats),
-      pullRequestState(s.pullRequest),
-      s.pullRequest?.url ?? null,
-      s.pullRequest?.source ?? null,
-      s.pullRequest?.apiHost ?? null,
       i,
-      s.pullRequest?.head ?? null,
-      s.pullRequest?.base ?? null,
-      s.pullRequest?.headRepo ?? null,
-      s.pullRequest?.baseRepo ?? null,
       s.changesScope ?? null,
       s.retentionVersion ?? 0,
     ],
@@ -198,32 +179,6 @@ const codecs: { readonly [K in Collection]: Table<K> } = {
       ...(r.project_id === null ? {} : { projectId: r.project_id as string }),
       ...(r.title === null ? {} : { title: r.title as string }),
       ...(r.stats === null ? {} : { stats: JSON.parse(r.stats as string) }),
-      ...(r.pull_request_state === "discover"
-        ? {}
-        : {
-            pullRequest:
-              r.pull_request_state === "removed"
-                ? null
-                : {
-                    url: r.pull_request_url as string,
-                    source: r.pull_request_source as "branch" | "manual",
-                    ...(r.pull_request_api_host === null
-                      ? {}
-                      : { apiHost: r.pull_request_api_host as "github.int.exe.xyz" }),
-                    ...(r.pull_request_head === null
-                      ? {}
-                      : { head: r.pull_request_head as string }),
-                    ...(r.pull_request_base === null
-                      ? {}
-                      : { base: r.pull_request_base as string }),
-                    ...(r.pull_request_head_repo === null
-                      ? {}
-                      : { headRepo: r.pull_request_head_repo as string }),
-                    ...(r.pull_request_base_repo === null
-                      ? {}
-                      : { baseRepo: r.pull_request_base_repo as string }),
-                  },
-          }),
     }),
   },
 };
@@ -326,7 +281,6 @@ export function openRegistryDatabase(path: string, initial: RegistryData = empty
         )
           throw new Error("Unrecognized registry database; refusing to initialize it.");
         db.exec(schema);
-        persist(db, empty, initial);
       } else if (version === 1 || version === 2 || version === 3) {
         if (version === 1) db.exec("ALTER TABLE projects DROP COLUMN goal;");
         if (version < 3)
@@ -354,7 +308,8 @@ export function openRegistryDatabase(path: string, initial: RegistryData = empty
         version !== 18 &&
         version !== 19 &&
         version !== 20 &&
-        version !== 21
+        version !== 21 &&
+        version !== 22
       )
         throw new Error(
           `Unsupported registry database version ${version}; upgrade Piano rather than resetting the database.`,
@@ -469,6 +424,29 @@ export function openRegistryDatabase(path: string, initial: RegistryData = empty
           db.exec("ALTER TABLE worktrees ADD COLUMN created_instance TEXT;");
         db.exec("PRAGMA user_version = 21;");
       }
+      if (Number(version) < 22) {
+        const columns = codecs.sessions.columns.join(", ");
+        db.exec(`
+          CREATE TABLE sessions_next (
+            cwd TEXT NOT NULL REFERENCES workspaces(path), session_id TEXT NOT NULL,
+            project_id TEXT REFERENCES projects(id), title TEXT,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            archived INTEGER NOT NULL CHECK (archived IN (0, 1)),
+            retention_version INTEGER NOT NULL DEFAULT 0,
+            pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
+            stats TEXT CHECK (stats IS NULL OR json_valid(stats)), position INTEGER NOT NULL,
+            changes_scope TEXT CHECK (changes_scope IS NULL OR changes_scope IN ('branch', 'uncommitted')),
+            PRIMARY KEY (cwd, session_id)
+          ) STRICT;
+          INSERT INTO sessions_next (${columns}) SELECT ${columns} FROM sessions;
+          DROP TABLE sessions;
+          ALTER TABLE sessions_next RENAME TO sessions;
+          CREATE INDEX sessions_activity ON sessions(archived, updated_at DESC);
+          CREATE INDEX sessions_project ON sessions(project_id, updated_at DESC);
+          PRAGMA user_version = 22;
+        `);
+      }
+      if (version === 0) persist(db, empty, initial);
       db.exec("COMMIT");
     } catch (error) {
       db.exec("ROLLBACK");

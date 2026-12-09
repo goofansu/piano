@@ -14,7 +14,6 @@ import { sessionSharingLayer } from "../../features/sharing/server/index.ts";
 import {
   WorkspaceChanges,
   directoryFactsLayer,
-  GitHubPullRequests,
   listWorktrees,
 } from "../../features/workspace/server/index.ts";
 import type { SessionEntry } from "../shared/registry/Registry.ts";
@@ -23,7 +22,6 @@ export const SessionStatusLive = sessionStatusLayer(
   Effect.gen(function* () {
     const hosts = yield* SessionHosts;
     const changes = yield* WorkspaceChanges;
-    const github = yield* GitHubPullRequests;
     return {
       readSnapshot: (entry: SessionEntry) =>
         hosts.read(entry.cwd, entry.sessionId).pipe(
@@ -52,7 +50,6 @@ export const SessionStatusLive = sessionStatusLayer(
                 : null,
             ),
           ),
-      pullRequestState: (link, cwd) => github.view(link, cwd).pipe(Effect.map((pr) => pr.state)),
     };
   }),
 );

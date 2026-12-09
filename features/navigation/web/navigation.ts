@@ -252,7 +252,6 @@ export function createNavigation({
     layout: sessionLayout(fields),
     shownTab: null,
     inspectorRequest: 0,
-    pullRequest: false,
     palette: false,
   };
   let notified = state;
@@ -338,7 +337,6 @@ export function createNavigation({
     const keys = Object.keys(patch) as (keyof typeof patch)[];
     if (keys.every((key) => Object.is(state[key], patch[key]))) return;
     const next = { ...state, ...patch };
-    if (next.settings) next.pullRequest = false;
     const derived = sessionLayout(next);
     const layout = sameLayout(derived, state.layout) ? state.layout : derived;
     state = { ...next, layout, shownTab: shownTab(next, layout) };
@@ -412,7 +410,6 @@ export function createNavigation({
             : null,
           area: back?.area ?? "agent",
           covered: !!back?.covered && state.rail,
-          pullRequest: false,
         });
       }
       syncFiles();
@@ -674,12 +671,6 @@ export function createNavigation({
     },
     showAgent: () => moveArea({ area: "agent" }),
     setSingle: (single) => batch(() => set({ single })),
-    openPullRequest: () =>
-      batch(() => {
-        set({ settings: null, pullRequest: true });
-        moved();
-      }),
-    closePullRequest: () => batch(() => set({ pullRequest: false })),
     setPalette: (open) => batch(() => set({ palette: open })),
   };
 }

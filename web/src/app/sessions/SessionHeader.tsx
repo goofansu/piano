@@ -8,7 +8,6 @@ import {
 import { ProjectMenu } from "@features/projects/web/browser";
 import { ArtifactsMenu } from "@features/radius/web/browser";
 import { sessionPlace } from "@features/sessions/web/browser";
-import { type PullRequestControl, PullRequestLinkDialog } from "@features/workspace/web/browser";
 import { cn } from "cn";
 import { ListIcon, MoreHorizontalIcon } from "lucide-react";
 import { Fragment, useRef, useState } from "react";
@@ -42,15 +41,7 @@ import type { AppState } from "@/shared/state/state";
 
 const titleGroup = "flex min-w-0 items-center gap-0.5";
 
-export function SessionHeader({
-  state,
-  status,
-  pullRequest,
-}: {
-  state: AppState;
-  status: string;
-  pullRequest: PullRequestControl;
-}) {
+export function SessionHeader({ state, status }: { state: AppState; status: string }) {
   const narrowViewport = useNarrowViewport();
   const { single } = useNavigation();
   const sheet = narrowViewport || single;
@@ -195,7 +186,6 @@ export function SessionHeader({
           {narrowViewport && sessionMenu}
         </div>
       </PaneHeader>
-      <PullRequestLinkDialog pr={pullRequest} fallbackTrigger={menuTrigger} />
     </>
   );
 }

@@ -5,9 +5,6 @@ import { childEnvironment } from "./ChildEnvironment.ts";
 export const GitCommand = Context.Reference<string>("piano/GitCommand", {
   defaultValue: () => "git",
 });
-export const GhCommand = Context.Reference<string>("piano/GhCommand", {
-  defaultValue: () => process.env.PIANO_GH_CLI || "gh",
-});
 
 export interface RunOptions {
   readonly command: string;

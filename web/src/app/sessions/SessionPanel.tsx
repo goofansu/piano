@@ -1,5 +1,4 @@
 import { ChangesPanel, FileTabIcon, WorkspaceFile } from "@features/workspace/web/browser";
-import type { PullRequestControl } from "@features/workspace/web/browser";
 import { FileDiffIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@/shared/components/IconButton";
@@ -49,7 +48,6 @@ export function InspectorTabTrigger({
 export function SessionPanel({
   state,
   onAsk,
-  pullRequest,
   id,
   labelledBy,
 }: {
@@ -57,7 +55,6 @@ export function SessionPanel({
   id: string;
   labelledBy: string | undefined;
   onAsk: ((text: string) => void) | undefined;
-  pullRequest: PullRequestControl;
 }) {
   const navigation = useNavigation();
   const { inspector, inspectorRequest, single, selectTab, closeTab } = navigation;
@@ -176,7 +173,6 @@ export function SessionPanel({
               session={t}
               active={navigation.shownTab === "changes"}
               onAsk={onAsk}
-              pullRequest={pullRequest}
             />,
           )}
         {files.map((file) =>

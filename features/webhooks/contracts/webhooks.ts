@@ -42,11 +42,6 @@ export interface WebhookPayload {
     readonly url: string | null;
     readonly model: string | null;
   } | null;
-  readonly pullRequest: {
-    readonly number: number;
-    readonly url: string;
-    readonly state: string | null;
-  } | null;
   readonly answer?: string | null;
   readonly answerTruncated?: boolean;
   readonly question?: {

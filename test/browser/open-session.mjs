@@ -188,7 +188,6 @@ await run(
           createdAt: "2023-11-13T12:00:00Z",
           updatedAt: "2023-11-13T12:00:00Z",
           projectId: "qa",
-          pullRequest: { url: "https://github.com/acme/api/pull/26674", source: "manual" },
         },
       ],
     };

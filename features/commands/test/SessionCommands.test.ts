@@ -86,7 +86,6 @@ test("session command availability: settled, disconnected, resyncing, unavailabl
     "session-rail": true,
     agent: false,
     "wrap-code": true,
-    "pull-request": true,
     "messages-only": true,
     share: true,
     rename: true,
@@ -157,7 +156,6 @@ test("session command availability: settled, disconnected, resyncing, unavailabl
 
   const noWorkspace = enabled({ ...base, workspaces: [] });
   assert.equal(noWorkspace.changes, false);
-  assert.equal(noWorkspace["pull-request"], false);
   assert.equal(changesOf({ ...base, workspaces: [] }), "Changes unavailable");
 
   const unnamed = enabled({
@@ -165,14 +163,8 @@ test("session command availability: settled, disconnected, resyncing, unavailabl
     session: { ...session("/work/repo.feature"), sessionId: null },
   });
   assert.deepEqual(
-    [
-      unnamed["copy-session-id"],
-      unnamed["pull-request"],
-      unnamed.rename,
-      unnamed.archive,
-      unnamed.delete,
-    ],
-    [false, false, false, false, false],
+    [unnamed["copy-session-id"], unnamed.rename, unnamed.archive, unnamed.delete],
+    [false, false, false, false],
   );
 
   assert.deepEqual(
@@ -223,8 +215,6 @@ test("an archived reference keeps read and copy commands but offers no change", 
     sessionReferences: base.sessionReferences.map((s) => ({ ...s, archived: true })),
   };
   assert.equal(enabled(archived)["copy-session-id"], true, "copying stays available");
-  assert.equal(enabled(base)["pull-request"], true);
-  assert.equal(enabled(archived)["pull-request"], false, "header Pull request");
   for (const target of [undefined, other]) {
     const commands = enabled(archived, target);
     for (const id of ["rename", "pin", "archive", "delete"] as const)
@@ -314,10 +304,6 @@ test("the header menu: manage, a Messages only switch, then archive with delete"
   for (const messagesOnly of [false, true]) {
     const menu = sessionHeaderMenu(sessionCommands(base, undefined, { messagesOnly }));
     assert.ok(!headerIds(menu).includes("copy-session-id"));
-    assert.ok(!headerIds(menu).includes("pull-request"), "PR linking lives in Changes");
-    assert.ok(
-      sessionCommands(base, undefined, {}).some((c) => c.id === "pull-request" && c.enabled),
-    );
     assert.deepEqual(ids(menu.sections), [
       ["rename", "pin", "share"],
       "project",
@@ -399,35 +385,6 @@ test("one area at a time the rail command is left out: the session menu holds it
   assert.equal(command.enabled, false);
 });
 
-test("a pull request, linked or not, opens only where Changes can, and says why not", () => {
-  const pullRequest = { url: "https://github.com/acme/repo/pull/1", source: "manual" } as const;
-  const at = (extra: Parameters<typeof sessionReference>[2]) => {
-    const state: AppState = {
-      ...base,
-      sessionReferences: [
-        sessionReference("/work/repo.feature", "s1", { branch: "feature", ...extra }),
-      ],
-    };
-    const command = sessionCommands(state, undefined, {}).find((c) => c.id === "pull-request")!;
-    const changes = sessionCommands(state, undefined, {}).find((c) => c.id === "changes")!;
-    return { command, changes };
-  };
-
-  const present = at({ pullRequest });
-  assert.equal(present.command.enabled, true);
-  assert.deepEqual(present.command.intent, { kind: "pull-request", linked: true });
-
-  const removed = at({ pullRequest, unavailable: "checkout" });
-  assert.equal(removed.changes.enabled, false);
-  assert.equal(removed.command.enabled, false);
-  assert.equal(removed.command.detail, removed.changes.detail);
-
-  const unlinked = at({ unavailable: "checkout" });
-  assert.equal(unlinked.command.enabled, false);
-  assert.equal(unlinked.command.detail, unlinked.changes.detail);
-  assert.deepEqual(unlinked.command.intent, { kind: "pull-request", linked: false });
-});
-
 test("the rail's Environment rows offer the session's copy commands for their fact", () => {
   const path = "/work/repo.feature";
   const head = "d4449bb7183bb577791acab4f6fc4f52f78d02b0";
@@ -478,17 +435,4 @@ test("the rail's Environment rows offer the session's copy commands for their fa
     ["Copy commit SHA", { kind: "copy", value: head, label: "Commit SHA" }],
   ]);
   assert.deepEqual(menu(detached, "branch"), []);
-
-  assert.deepEqual(menu(onBranch, "pull request"), []);
-  const linked = at(worktree(path, "feature"), "feature", {
-    pullRequest: { url: "https://github.com/other/repo/pull/222", source: "manual" },
-    unavailable: "checkout",
-  });
-  assert.deepEqual(menu(linked, "pull request"), [
-    [
-      "Copy pull request reference",
-      { kind: "copy", value: "other/repo#222", label: "Pull request reference" },
-    ],
-  ]);
-  assert.equal(linked.find((c) => c.id === "copy-pull-request-reference")?.enabled, true);
 });

@@ -125,8 +125,7 @@ such as the row's menu or a popover from its badge.
 
 Build UI from shadcn/ui components (the `shadcn` skill: search the registry, add with
 `npx shadcn@latest add`). Hand-written markup is for the case where no standard component exists,
-and says so in a comment. The shadcn CLI owns `web/src/components/ui/`. Piano's reusable wrappers
-and `StatusBadge` live in `web/src/shared/components/`. Sidebar-specific controls live under
+and says so in a comment. The shadcn CLI owns `web/src/components/ui/`. Piano's reusable wrappers live in `web/src/shared/components/`; the transcript's `StatusBadge` lives in Sessions. Sidebar-specific controls live under
 `features/navigation/web/sidebar/`, and design tokens live in `web/src/index.css`. Before adding a customization or
 upgrading shadcn, read [the ownership and upgrade guide](ui.md#shadcn-ownership-and-upgrades); review every
 `--diff` before writing over a file in `ui/`.

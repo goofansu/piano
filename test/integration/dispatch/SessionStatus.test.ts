@@ -14,12 +14,7 @@ import {
   type PiSession,
 } from "../../../features/sessions/server/pi/PiSessions.ts";
 import { SessionHosts } from "../../../features/sessions/server/SessionHosts.ts";
-import type { PullRequest } from "../../../features/workspace/contracts/pull-requests/http.ts";
 import { WorkspaceChangesLive } from "../../../features/workspace/server/changes/WorkspaceChanges.ts";
-import {
-  GitHubPullRequests,
-  PullRequestError,
-} from "../../../features/workspace/server/pull-requests/GitHubPullRequests.ts";
 import { SessionStatusLive } from "../../../server/app/FeatureServices.ts";
 import { PianoCoreLive } from "../../../server/app/PianoServices.ts";
 import { Registry, RegistryDatabasePath } from "../../../server/shared/registry/Registry.ts";
@@ -84,14 +79,6 @@ const reply = (text: string, stopReason = "stop") => ({
   stopReason,
 });
 
-const github = Layer.succeed(GitHubPullRequests, {
-  view: (link: { readonly url: string }) =>
-    link.url.endsWith("/pull/7")
-      ? Effect.succeed({ state: "merged" } as PullRequest)
-      : Effect.fail(new PullRequestError({ detail: "gh is not signed in" })),
-  candidates: () => Effect.succeed([]),
-} as unknown as GitHubPullRequests["Service"]);
-
 let databases = 0;
 const run = <A, E>(effect: Effect.Effect<A, E, SessionStatus | Registry | SessionHosts>) =>
   Effect.runPromise(
@@ -99,7 +86,6 @@ const run = <A, E>(effect: Effect.Effect<A, E, SessionStatus | Registry | Sessio
       Effect.scoped,
       Effect.provide(
         SessionStatusLive.pipe(
-          Layer.provide(github),
           Layer.provide(WorkspaceChangesLive),
           Layer.provideMerge(PianoCoreLive({ idleMs: 0 })),
           Layer.provide(NodeServices.layer),
@@ -222,52 +208,24 @@ test("a session ID registered under two directories is refused, not guessed; one
   );
 });
 
-test("a session's changes name its branch and linked pull request, with state only when GitHub answers", async () => {
-  saved(repo, "linked", [user("open a PR"), reply("Opened #7.")]);
-  saved(repo, "unreadable", [user("open a PR"), reply("Opened #8.")]);
+test("a project's session statuses include the branch and changed file count", async () => {
+  saved(repo, "one", [user("open a PR"), reply("Opened #7.")]);
+  saved(repo, "two", [user("open a PR"), reply("Opened #8.")]);
   await run(
     Effect.gen(function* () {
       const registry = yield* Registry;
       const status = yield* SessionStatus;
       yield* saveProject(registry, { id: "launch", name: "Launch" });
-      for (const [id, number] of [
-        ["linked", 7],
-        ["unreadable", 8],
-      ] as const) {
+      for (const id of ["one", "two"]) {
         yield* registry.addSession(repo, id, undefined, "launch");
-        const entry = (yield* registry.get).sessions.find((s) => s.sessionId === id)!;
-        yield* registry.setSessionLink(entry, "pullRequest", {
-          url: `https://github.com/acme/app/pull/${number}`,
-          source: "manual",
-        });
       }
       writeFileSync(join(repo, "login.ts"), "export {};\n");
       const project = yield* status.read({ projectId: "launch" });
       assert.deepEqual(
         project.map((s) => [s.sessionId, s.projectId, s.changes]),
         [
-          [
-            "linked",
-            "launch",
-            {
-              branch: "fix-login",
-              files: 1,
-              pullRequest: {
-                number: 7,
-                url: "https://github.com/acme/app/pull/7",
-                state: "merged",
-              },
-            },
-          ],
-          [
-            "unreadable",
-            "launch",
-            {
-              branch: "fix-login",
-              files: 1,
-              pullRequest: { number: 8, url: "https://github.com/acme/app/pull/8", state: null },
-            },
-          ],
+          ["one", "launch", { branch: "fix-login", files: 1 }],
+          ["two", "launch", { branch: "fix-login", files: 1 }],
         ],
       );
       const missing = yield* status.read({ sessionId: "nobody" }).pipe(Effect.flip);

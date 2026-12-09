@@ -1,11 +1,4 @@
-import type {
-  FolderView,
-  HostInfo,
-  Project,
-  SessionPullRequestLink,
-  SessionReference,
-  Workspace,
-} from "@shared/wire";
+import type { FolderView, HostInfo, Project, SessionReference, Workspace } from "@shared/wire";
 import { sameSession } from "../../../../shared/wire.ts";
 import { findProject } from "../lib/projects.ts";
 import { type DraftKey, sessionDraftKey } from "./draftKey.ts";
@@ -125,15 +118,8 @@ export interface SessionContext {
   changesWorkspace: Workspace | undefined;
   canOpenChanges: boolean;
   changesUnavailable: string | undefined;
-  pullRequestTarget: PullRequestTarget | undefined;
-  pullRequest: SessionPullRequestLink | null | undefined;
   checkoutMissing: boolean;
   draftKey: DraftKey | null;
-}
-
-export interface PullRequestTarget {
-  workspaceId: string;
-  sessionId: string;
 }
 
 export function sessionContext(state: AppState): SessionContext {
@@ -172,11 +158,6 @@ export function sessionContext(state: AppState): SessionContext {
           : workspace && !changesWorkspace
             ? "Not a Git repository"
             : "Changes unavailable",
-    pullRequestTarget:
-      canOpenChanges && changesWorkspace && session?.sessionId
-        ? { workspaceId: changesWorkspace.id, sessionId: session.sessionId }
-        : undefined,
-    pullRequest: reference?.pullRequest,
     checkoutMissing,
     draftKey: session && keepsDraft(sessionInputMode(state)) ? sessionDraftKey(session) : null,
   };
