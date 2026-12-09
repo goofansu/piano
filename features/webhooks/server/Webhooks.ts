@@ -5,7 +5,6 @@ import { KNOWN_SECRET_MIN, projectDisplay } from "../../../server/shared/Display
 import { SessionLinkOrigin } from "../../../server/shared/OriginPolicy.ts";
 import { Registry, type StoredWebhook } from "../../../server/shared/registry/Registry.ts";
 import { cutText } from "../../../shared/cutText.ts";
-import { pullRequestIdentity } from "../../../shared/git/pullRequestIdentity.ts";
 import { readLiteralSecret } from "../../../shared/literalSecret.ts";
 import { LAST_ANSWER_CHARS } from "../../../shared/session/dispatch.ts";
 import { sessionLink } from "../../../shared/session/sessionLink.ts";
@@ -109,7 +108,6 @@ export const WebhooksLive = Layer.effect(
         action: null,
         workspace: null,
         session: null,
-        pullRequest: null,
       };
     });
     const receiverOf = (hook: StoredWebhook): string | undefined => {
@@ -263,7 +261,6 @@ export const WebhooksLive = Layer.effect(
         const entry = data.sessions.find((s) => sameSession(s, { cwd, sessionId }));
         if (!workspace || !entry) return;
         const url = origin ? sessionLink(origin, sessionId) : null;
-        const pr = entry.pullRequest ? pullRequestIdentity(entry.pullRequest.url) : null;
         const clean = (value: string | undefined | null): string | null => {
           if (value == null) return null;
           let text = projectDisplay(value);
@@ -302,7 +299,6 @@ export const WebhooksLive = Layer.effect(
               url,
               model: clean(snapshot.state.model),
             },
-            pullRequest: pr ? { number: pr.number, url: pr.url, state: null } : null,
             ...(event === "session.completed"
               ? {
                   answer,

@@ -6,7 +6,6 @@ import {
 } from "../../../../server/shared/registry/Registry.ts";
 import type { ChangesScope, Workspace } from "../../../../shared/wire.ts";
 import type { WorkspaceChanges as Observation } from "../../contracts/changes/http.ts";
-import { pullRequestBranches } from "../../contracts/pull-requests/pullRequestBranches.ts";
 import type { TargetHints } from "./ComparisonBase.ts";
 import { WorkspaceChanges } from "./WorkspaceChanges.ts";
 
@@ -40,9 +39,7 @@ export const SessionChangesLive = Layer.effect(
     const hintsFor = Effect.fn("SessionChanges.hintsFor")(function* (session: SessionEntry) {
       const data = yield* registry.get;
       const worktree = data.worktrees.find((w) => w.path === session.cwd);
-      const link = session.pullRequest;
       const hints: TargetHints = {
-        ...(link ? { pullRequest: pullRequestBranches(link) } : {}),
         ...(worktree?.created
           ? {
               worktreeBase: {

@@ -25,7 +25,7 @@ start a replacement.
 
 First allocate an [evidence run](../../../docs/testing.md#evidence-directories) in this shell and let
 any harness journey finish its cleanup. Then run `.agents/skills/verify-piano/scripts/launch.sh`
-(`--help` lists `--empty` and `--fake-pi`; `VERIFY_GH_CLI=<path>` supplies a stand-in `gh`).
+(`--help` lists `--empty` and `--fake-pi`).
 
 Install the [development prerequisites](../../../docs/development.md#setup), including agent-browser and
 Chromium, first.

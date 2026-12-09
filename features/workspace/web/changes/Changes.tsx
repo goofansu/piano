@@ -28,13 +28,9 @@ import {
 } from "@features/workspace/web/changes/changesView";
 import { type DiffFile, lineCount } from "@features/workspace/web/changes/diff";
 import { FilePath } from "@features/workspace/web/files/FilePath";
-import {
-  type PullRequestControl,
-  PullRequestRow,
-} from "@features/workspace/web/pull-requests/SessionPullRequest";
 import type { ChangesScope, Workspace } from "@shared/wire";
 import { cn } from "cn";
-import { FileDiffIcon, GitPullRequestIcon, MessageSquarePlusIcon } from "lucide-react";
+import { FileDiffIcon, MessageSquarePlusIcon } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -107,20 +103,18 @@ export function ChangesPanel({
   session,
   active,
   onAsk,
-  pullRequest,
 }: {
   workspace: Workspace | undefined;
   unavailable: string | undefined;
   session: SessionView | null;
   active: boolean;
   onAsk: ((text: string) => void) | undefined;
-  pullRequest: PullRequestControl;
 }) {
   const { observation, error, busy, refresh, setScope, readFile } = useSessionChanges(
     unavailable ? undefined : workspace,
     session?.sessionId,
     active && !unavailable,
-    `${refreshKey(session)}|${pullRequest.changesTrigger}`,
+    refreshKey(session),
   );
   const [disclosure, setDisclosure] = useState<Disclosure>(initialDisclosure);
   const sheet = changesSheet({ observation, error, busy, disclosure });
@@ -136,17 +130,6 @@ export function ChangesPanel({
       }
       actions={
         <>
-          {!unavailable && !pullRequest.linked && (
-            <IconButton
-              data-pull-request-trigger
-              size="header"
-              label="Pull request"
-              disabled={!pullRequest.changeable || pullRequest.busy}
-              onClick={pullRequest.open}
-            >
-              <GitPullRequestIcon />
-            </IconButton>
-          )}
           <ChangesActions
             sheet={sheet}
             canRefresh={!!workspace && !unavailable}
@@ -157,13 +140,6 @@ export function ChangesPanel({
       }
       below={
         <>
-          {!unavailable && (
-            <PullRequestRow
-              pr={pullRequest}
-              fromBranch={sheet.pullRequestFromBranch}
-              local={sheet.local}
-            />
-          )}
           <ChangesStaleNote sheet={sheet} />
         </>
       }

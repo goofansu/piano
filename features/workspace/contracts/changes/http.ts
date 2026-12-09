@@ -17,7 +17,7 @@ export const ComparisonTarget = Schema.Struct({
   name: Schema.String,
   ref: Schema.String,
   commit: Schema.String,
-  from: Schema.Literals(["pull-request", "worktree", "remote-default", "assumed"]),
+  from: Schema.Literals(["worktree", "remote-default", "assumed"]),
 });
 export type ComparisonTarget = typeof ComparisonTarget.Type;
 export const Comparison = Schema.Struct({
@@ -46,7 +46,6 @@ export const WorkspaceChanges = Schema.Struct({
       status: Schema.Literal("ready"),
       head: Schema.NullOr(Schema.String),
       branch: Schema.NullOr(Schema.String),
-      pullRequestFromBranch: Schema.Boolean,
       comparison: Comparison,
       scopes: Schema.Array(ScopeAvailability),
       local: LocalWork,
@@ -58,7 +57,6 @@ export const WorkspaceChanges = Schema.Struct({
       status: Schema.Literal("unavailable"),
       head: Schema.NullOr(Schema.String),
       branch: Schema.NullOr(Schema.String),
-      pullRequestFromBranch: Schema.Boolean,
       scope: ChangesScope,
       detail: Schema.String,
       scopes: Schema.Array(ScopeAvailability),

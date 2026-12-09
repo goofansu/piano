@@ -9,7 +9,7 @@ To start your first session, open **Settings → Providers** and sign in if Pi d
 | Continue a conversation, attach an image, or read an earlier answer | [Start or continue a session](../features/sessions/README.md) |
 | Choose a model or change how much effort it spends on an answer | [Choose a model and effort level](../features/models/README.md) |
 | Dictate a message and edit it before sending | [Dictate a message](../features/voice-input/README.md) |
-| Read a file, inspect a diff, or check a pull request | [Work with a checkout](../features/workspace/README.md) |
+| Read a file or inspect a diff | [Work with a checkout](../features/workspace/README.md) |
 
 ## Find and organize work
 

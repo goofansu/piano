@@ -8,7 +8,6 @@ import {
   ChangesScope,
   Project,
   SESSION_TITLE_MAX,
-  SessionPullRequestLink,
   SessionStats,
   sameSession,
   sessionKey,
@@ -51,15 +50,7 @@ const WorktreeEntry = Schema.Struct({
 });
 export type WorktreeEntry = typeof WorktreeEntry.Type;
 
-const sessionLinkFields = {
-  pullRequest: Schema.optional(Schema.NullOr(SessionPullRequestLink)),
-};
-const SessionLinks = Schema.Struct(sessionLinkFields);
-export type SessionLinks = typeof SessionLinks.Type;
-export type SessionLinkKey = keyof SessionLinks;
-
 const SessionEntry = Schema.Struct({
-  ...sessionLinkFields,
   projectId: Schema.optional(Schema.String),
   cwd: Schema.String,
   sessionId: Schema.String,
@@ -89,11 +80,10 @@ const retained = (entry: SessionEntry, archived: boolean): SessionEntry => ({
   retentionVersion: (entry.retentionVersion ?? 0) + 1,
 });
 
-const sameReference = (entry: SessionEntry, expected: SessionEntry, link?: SessionLinkKey) =>
+const sameReference = (entry: SessionEntry, expected: SessionEntry) =>
   entry.createdAt === expected.createdAt &&
   (entry.retentionVersion ?? 0) === (expected.retentionVersion ?? 0) &&
-  entry.archived === expected.archived &&
-  (link === undefined || entry[link] === expected[link]);
+  entry.archived === expected.archived;
 
 export interface StoredWebhook {
   readonly id: string;
@@ -331,15 +321,7 @@ export class Registry extends Context.Service<
       sessionId: string,
       facts: { readonly sessionName?: string; readonly stats?: SessionStats },
     ) => Effect.Effect<void, RegistryError>;
-    readonly current: (
-      expected: SessionEntry,
-      link?: SessionLinkKey,
-    ) => Effect.Effect<SessionEntry | undefined>;
-    readonly setSessionLink: <K extends SessionLinkKey>(
-      expected: SessionEntry,
-      link: K,
-      value: SessionLinks[K],
-    ) => Effect.Effect<SessionEntry | undefined, RegistryError>;
+    readonly current: (expected: SessionEntry) => Effect.Effect<SessionEntry | undefined>;
     readonly pinSession: (
       cwd: string,
       sessionId: string,
@@ -430,9 +412,9 @@ export const RegistryLive = Layer.effect(
     };
     const isSession = (cwd: string, sessionId: string) => (t: SessionEntry) =>
       sameSession(t, { cwd, sessionId });
-    const currentIn = (d: RegistryData, expected: SessionEntry, link?: SessionLinkKey) => {
+    const currentIn = (d: RegistryData, expected: SessionEntry) => {
       const entry = d.sessions.find(isSession(expected.cwd, expected.sessionId));
-      return entry && sameReference(entry, expected, link) ? entry : undefined;
+      return entry && sameReference(entry, expected) ? entry : undefined;
     };
     const archiveIn = (d: RegistryData, expected: ReadonlyArray<SessionEntry>) => {
       let count = 0;
@@ -650,22 +632,7 @@ export const RegistryLive = Layer.effect(
             sessions: d.sessions.map((t) => (t === entry ? { ...t, title, stats } : t)),
           };
         }),
-      current: (expected, link) => Effect.map(Ref.get(state), (d) => currentIn(d, expected, link)),
-      setSessionLink: Effect.fn("Registry.setSessionLink")(function* <K extends SessionLinkKey>(
-        expected: SessionEntry,
-        link: K,
-        value: SessionLinks[K],
-      ) {
-        let saved: SessionEntry | undefined;
-        yield* update((d) => {
-          const entry = currentIn(d, expected, link);
-          if (!entry || entry.archived) return d;
-          const next: SessionEntry = { ...entry, [link]: value };
-          saved = next;
-          return { ...d, sessions: d.sessions.map((s) => (s === entry ? next : s)) };
-        });
-        return saved;
-      }),
+      current: (expected) => Effect.map(Ref.get(state), (d) => currentIn(d, expected)),
       pinSession: Effect.fn("Registry.pinSession")(function* (cwd, sessionId, pinned) {
         yield* update((d) => {
           const entry = requireChangeableSession(d.sessions, cwd, sessionId);

@@ -4,13 +4,11 @@ import {
   type SessionEntry,
   sessionById,
 } from "../../../server/shared/registry/Registry.ts";
-import { pullRequestIdentity } from "../../../shared/git/pullRequestIdentity.ts";
 import { STATUS_CHANGES_MS } from "../../../shared/session/dispatch.ts";
 import { dialogAsks, dispositionOf, lastAnswerOf } from "../../../shared/session/sessionStatus.ts";
 import type {
   ClientMessage,
   SessionStatusFacts,
-  SessionPullRequestLink,
   Snapshot,
   Workspace,
 } from "../../../shared/wire.ts";
@@ -21,7 +19,6 @@ export class SessionStatusError extends Data.TaggedError("SessionStatusError")<{
 
 export type StatusTarget = Extract<ClientMessage, { _tag: "session_status" }>["target"];
 
-const PULL_REQUEST_TIMEOUT = "5 seconds";
 export const StatusChangesMs = Context.Reference<number>("piano/StatusChangesMs", {
   defaultValue: () => STATUS_CHANGES_MS,
 });
@@ -42,7 +39,6 @@ interface StatusSources {
   changesSummary: (
     workspace: Workspace,
   ) => Effect.Effect<{ branch: string | null; files: number } | null>;
-  pullRequestState: (link: SessionPullRequestLink, cwd: string) => Effect.Effect<string, unknown>;
 }
 
 export const sessionStatusLayer = <R>(sources: Effect.Effect<StatusSources, never, R>) =>
@@ -50,7 +46,7 @@ export const sessionStatusLayer = <R>(sources: Effect.Effect<StatusSources, neve
     SessionStatus,
     Effect.gen(function* () {
       const registry = yield* Registry;
-      const { readSnapshot, changesSummary, pullRequestState } = yield* sources;
+      const { readSnapshot, changesSummary } = yield* sources;
 
       const snapshots = new Map<string, ReturnType<typeof readSnapshot>>();
       const snapshotOf = Effect.fn("SessionStatus.snapshotOf")(function* (entry: SessionEntry) {
@@ -83,19 +79,9 @@ export const sessionStatusLayer = <R>(sources: Effect.Effect<StatusSources, neve
           Effect.map(Option.getOrNull),
         );
         if (!observed) return null;
-        const link = entry.pullRequest;
-        const identity = link ? pullRequestIdentity(link.url) : null;
-        const state =
-          link && identity
-            ? yield* pullRequestState(link, entry.cwd).pipe(
-                Effect.timeout(PULL_REQUEST_TIMEOUT),
-                Effect.orElseSucceed(() => null),
-              )
-            : null;
         return {
           branch: observed.branch,
           files: observed.files,
-          pullRequest: identity && { number: identity.number, url: identity.url, state },
         };
       });
 

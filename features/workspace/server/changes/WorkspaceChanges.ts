@@ -78,14 +78,13 @@ async function preview(
 ): Promise<Ready | Summary | Unavailable> {
   if (path !== undefined) checkout.safePath(path);
   const comparisons = await resolveComparisons(checkout, options.hints);
-  const { head, branch, pullRequestFromBranch, scopes } = comparisons;
+  const { head, branch, scopes } = comparisons;
   const scope = options.scope ?? "uncommitted";
   const resolved = comparisons.of(scope);
   const unavailable = async (detail: string): Promise<Unavailable> => ({
     status: "unavailable",
     head,
     branch,
-    pullRequestFromBranch,
     scope,
     detail,
     scopes,
@@ -169,7 +168,6 @@ async function preview(
         status: "ready",
         head,
         branch,
-        pullRequestFromBranch,
         comparison,
         scopes,
         local,
@@ -217,7 +215,6 @@ async function preview(
       status: "ready",
       head,
       branch,
-      pullRequestFromBranch,
       comparison,
       scopes,
       local,

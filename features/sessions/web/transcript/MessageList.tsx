@@ -65,7 +65,6 @@ import { DisclosureChevron } from "@/shared/components/Disclosure";
 import { IconLink } from "@/shared/components/IconButton";
 import { PianoButton } from "@/shared/components/PianoButton";
 import { Keys } from "@/shared/components/PianoMark";
-import { StatusBadge as Badge } from "@/shared/components/StatusBadge";
 import { StatusDot, type StatusTone } from "@/shared/components/StatusDot";
 import { abbrevHome, clamp, stripAnsi, toolArgsText } from "@/shared/lib/format";
 import { disclosureRow } from "@/shared/lib/styles";
@@ -80,6 +79,7 @@ import {
   type LibraryResult,
 } from "../../../../shared/session/libraryTools.ts";
 import { RenderLibraryFile } from "./LibraryFileView.ts";
+import { StatusBadge as Badge } from "./StatusBadge";
 
 export const SessionDestinationContext = createContext<
   (sessionId: string) => SessionDestination | "unlisted"

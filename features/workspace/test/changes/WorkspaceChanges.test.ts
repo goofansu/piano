@@ -15,7 +15,6 @@ import { type TestContext, test } from "node:test";
 import { Effect } from "effect";
 import { GitCommand } from "../../../../server/shared/Subprocess.ts";
 import { answerJson } from "../../../../shared/endpoint.ts";
-import { forkWorktree } from "../../../../test/shared/forkWorktree.ts";
 import {
   CHANGES_ANSWER_BYTES,
   CHANGES_INITIAL_PATCH_BYTES,
@@ -397,7 +396,7 @@ test("branch scope: a commit or push keeps the branch's patch; advancing only th
   assert.match(single.diff, /\+edited/);
 });
 
-test("branch scope: the target is the pull request's base for its own head, else the worktree's base, else the remote's default", async (t) => {
+test("branch scope: the worktree base takes precedence over the remote default", async (t) => {
   const { git, read } = fixture(t);
   git("switch", "-qc", "main");
   git("commit", "-q", "--allow-empty", "-m", "base");
@@ -406,156 +405,22 @@ test("branch scope: the target is the pull request's base for its own head, else
   git("commit", "-q", "--allow-empty", "-m", "work");
   git("remote", "add", "origin", "https://github.com/example/repo.git");
   git("update-ref", "refs/remotes/origin/release", "release");
-  const pullRequest = {
-    head: "feature",
-    base: "release",
-    headRepo: "example/repo",
-    baseRepo: "example/repo",
-  };
-  const fromPr = ready(
+  git("update-ref", "refs/remotes/origin/main", "main");
+  git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
+  const recorded = ready(
     await read({
       scope: "branch",
-      hints: { pullRequest, worktreeBase: { branch: "feature", base: "main" } },
+      hints: { worktreeBase: { branch: "feature", base: "release" } },
     }),
   );
   assert.deepEqual(
-    [fromPr.comparison.target?.name, fromPr.comparison.target?.from],
-    ["release", "pull-request"],
+    [recorded.comparison.target?.name, recorded.comparison.target?.from],
+    ["release", "worktree"],
   );
-  const other = ready(
-    await read({
-      scope: "branch",
-      hints: {
-        pullRequest: { ...pullRequest, head: "other" },
-        worktreeBase: { branch: "feature", base: "main" },
-      },
-    }),
-  );
+  const fallback = ready(await read({ scope: "branch" }));
   assert.deepEqual(
-    [other.comparison.target?.name, other.comparison.target?.from],
-    ["main", "worktree"],
-  );
-  for (const hint of [
-    { head: "feature", base: "release" },
-    { ...pullRequest, base: "release~0" },
-    { ...pullRequest, baseRepo: "unrelated/repo" },
-  ]) {
-    const ignored = ready(
-      await read({
-        scope: "branch",
-        hints: { pullRequest: hint, worktreeBase: { branch: "feature", base: "main" } },
-      }),
-    );
-    assert.equal(ignored.comparison.target?.from, "worktree");
-  }
-  const main = git("rev-parse", "main").trim();
-  git("update-ref", "refs/remotes/origin/main", main);
-  git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
-  const remote = ready(await read({ scope: "branch" }));
-  assert.deepEqual(
-    [remote.comparison.target?.ref, remote.comparison.target?.from],
-    ["refs/remotes/origin/main", "remote-default"],
-  );
-  const missing = ready(
-    await read({ scope: "branch", hints: { worktreeBase: { branch: "feature", base: "gone" } } }),
-  );
-  assert.equal(missing.comparison.target?.from, "remote-default");
-});
-
-test("branch scope: a pull request applies to the branch by its name on its remote", async (t) => {
-  const { git, read } = fixture(t);
-  git("switch", "-qc", "main");
-  git("commit", "-q", "--allow-empty", "-m", "base");
-  git("branch", "-q", "release");
-  git("switch", "-qc", "feat");
-  git("commit", "-q", "--allow-empty", "-m", "work");
-  git("remote", "add", "origin", "https://github.com/example/repo.git");
-  git("update-ref", "refs/remotes/origin/release", "release");
-  git("update-ref", "refs/remotes/origin/james/feat", "HEAD");
-  git("config", "branch.feat.remote", "origin");
-  git("config", "branch.feat.merge", "refs/heads/james/feat");
-  git("config", "push.default", "upstream");
-  const pullRequest = { base: "release", headRepo: "example/repo", baseRepo: "example/repo" };
-  const target = async (head: string) =>
-    ready(
-      await read({
-        scope: "branch",
-        hints: {
-          pullRequest: { ...pullRequest, head },
-          worktreeBase: { branch: "feat", base: "main" },
-        },
-      }),
-    ).comparison.target?.from;
-  assert.equal(await target("james/feat"), "pull-request");
-  assert.equal(await target("feat"), "worktree");
-});
-
-test("branch scope: a fork's pull request into a same-named base compares with that base, not this branch", async (t) => {
-  const { git, read } = fixture(t);
-  git("switch", "-qc", "main");
-  git("commit", "-q", "--allow-empty", "-m", "base");
-  git("remote", "add", "upstream", "https://github.com/owner/repo.git");
-  git("update-ref", "refs/remotes/upstream/main", "HEAD");
-  git("commit", "-q", "--allow-empty", "-m", "work");
-  git("remote", "add", "origin", "https://github.com/me/repo.git");
-  git("update-ref", "refs/remotes/origin/main", "HEAD");
-  git("config", "branch.main.remote", "origin");
-  git("config", "branch.main.merge", "refs/heads/main");
-  const pullRequest = { head: "main", headRepo: "me/repo", base: "main", baseRepo: "owner/repo" };
-  const fork = ready(await read({ scope: "branch", hints: { pullRequest } }));
-  assert.deepEqual(
-    [fork.comparison.target?.ref, fork.comparison.target?.from],
-    ["refs/remotes/upstream/main", "pull-request"],
-  );
-  assert.equal(fork.pullRequestFromBranch, true);
-  git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
-  assert.equal(unavailable(await read({ scope: "branch" })).detail, "main is the base branch.");
-  git("switch", "-qc", "feat", "--track", "origin/main");
-  git("commit", "-q", "--allow-empty", "-m", "feat");
-  const started = ready(await read({ scope: "branch" }));
-  assert.deepEqual(
-    [started.comparison.target?.ref, started.comparison.target?.from],
-    ["refs/remotes/origin/main", "remote-default"],
-  );
-});
-
-test("Changes says whether the linked pull request is from this branch, by its name on its remote, in any scope", async (t) => {
-  const { git, read } = fixture(t);
-  git("switch", "-qc", "main");
-  git("commit", "-q", "--allow-empty", "-m", "base");
-  git("switch", "-qc", "feat");
-  git("commit", "-q", "--allow-empty", "-m", "work");
-  git("remote", "add", "origin", "https://github.com/example/repo.git");
-  git("config", "branch.feat.remote", "origin");
-  git("config", "branch.feat.merge", "refs/heads/james/feat");
-  git("config", "push.default", "upstream");
-  const pullRequest = { base: "release", headRepo: "example/repo", baseRepo: "example/repo" };
-  const fromBranch = async (hint: object, scope: "uncommitted" | "branch" = "uncommitted") => {
-    const { result } = await read({
-      scope,
-      hints: { pullRequest: { ...pullRequest, ...hint } },
-    });
-    assert.notEqual(result.status, "error");
-    return result.status === "error" ? undefined : result.pullRequestFromBranch;
-  };
-  assert.equal(await fromBranch({ head: "james/feat" }), true);
-  assert.equal(await fromBranch({ head: "feat" }), false, "the local name is not GitHub's");
-  assert.equal(
-    await fromBranch({ head: "james/feat", headRepo: "fork/repo" }),
-    false,
-    "a fork's same-named branch is another",
-  );
-  assert.equal(await fromBranch({ head: "james/feat" }, "branch"), true);
-  assert.equal(ready(await read({ scope: "uncommitted" })).pullRequestFromBranch, false);
-  git("remote", "set-url", "--push", "origin", "https://github.com/fork/repo.git");
-  assert.equal(await fromBranch({ head: "james/feat", headRepo: "fork/repo" }), true);
-  assert.equal(await fromBranch({ head: "james/feat" }), false, "it fetches from, not pushes to");
-  git("update-ref", "refs/remotes/origin/release", "main");
-  const hints = { pullRequest: { ...pullRequest, head: "james/feat", headRepo: "fork/repo" } };
-  const branch = ready(await read({ scope: "branch", hints }));
-  assert.deepEqual(
-    [branch.comparison.target?.ref, branch.comparison.target?.from],
-    ["refs/remotes/origin/release", "pull-request"],
+    [fallback.comparison.target?.name, fallback.comparison.target?.from],
+    ["main", "remote-default"],
   );
 });
 
@@ -966,8 +831,8 @@ test("local work: a branch whose push ref Git does not hold counts no commits no
   assert.equal(ready(await preview()).local.commitsNotPushed, 1, "pushed, then committed");
 });
 
-test("a branch started from a remote branch compares and counts by its own name on that remote", async (t) => {
-  const { git, read, preview } = fixture(t);
+test("a branch started from a remote branch counts by its own name on that remote", async (t) => {
+  const { git, preview } = fixture(t);
   git("switch", "-qc", "main");
   git("commit", "-q", "--allow-empty", "-m", "base");
   git("branch", "-q", "release");
@@ -980,18 +845,6 @@ test("a branch started from a remote branch compares and counts by its own name 
   git("update-ref", "refs/remotes/origin/feat", "HEAD");
   git("commit", "-q", "--allow-empty", "-m", "local");
   assert.equal(ready(await preview()).local.commitsNotPushed, 1);
-  const pullRequest = {
-    head: "feat",
-    base: "release",
-    headRepo: "example/repo",
-    baseRepo: "example/repo",
-  };
-  const branch = ready(await read({ scope: "branch", hints: { pullRequest } }));
-  assert.equal(branch.pullRequestFromBranch, true);
-  assert.deepEqual(
-    [branch.comparison.target?.ref, branch.comparison.target?.from],
-    ["refs/remotes/origin/release", "pull-request"],
-  );
 });
 
 test("a branch pushed to a fork compares with the base on the remote it started from", async (t) => {
@@ -1027,29 +880,6 @@ test("a branch pushed to a fork compares with the base on the remote it started 
       "upstream's commits are not this branch's work",
     );
   }
-});
-
-test("INV-01: Changes reads the pull request from the branch where its own worktree pushes it", async (t) => {
-  const { repo, worktree } = forkWorktree(t);
-  const fromBranch = async (headRepo: string) => {
-    const { result } = await Effect.runPromise(
-      Effect.gen(function* () {
-        return yield* (yield* WorkspaceChanges).preview(
-          { id: "w", folder: repo, path: worktree },
-          {
-            scope: "uncommitted",
-            hints: {
-              pullRequest: { head: "feat", headRepo, base: "main", baseRepo: "up/repo" },
-            },
-          },
-        );
-      }).pipe(Effect.provide(WorkspaceChangesLive)),
-    );
-    assert.notEqual(result.status, "error", JSON.stringify(result));
-    return result.status === "error" ? undefined : result.pullRequestFromBranch;
-  };
-  assert.equal(await fromBranch("me/fork"), true);
-  assert.equal(await fromBranch("up/repo"), false, "origin's same-named branch is another");
 });
 
 test("INV-06: Changes honors the user's global core.excludesFile and nothing else from their config or inherited GIT_*", async (t) => {

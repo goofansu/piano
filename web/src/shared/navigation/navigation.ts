@@ -50,7 +50,6 @@ export interface NavigationState {
   single: boolean;
   layout: SessionLayout;
   shownTab: string | null;
-  pullRequest: boolean;
   palette: boolean;
 }
 
@@ -72,7 +71,5 @@ export interface Navigation {
   closeTab: (key: string) => void;
   showAgent: () => void;
   setSingle: (single: boolean) => void;
-  openPullRequest: () => void;
-  closePullRequest: () => void;
   setPalette: (open: boolean) => void;
 }

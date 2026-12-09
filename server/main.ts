@@ -7,7 +7,7 @@ import { HttpRouter } from "effect/http";
 import { sessionEndpoint, sessionEnvironment } from "../features/dispatch/server/index.ts";
 import { ensurePianoFolders, pianoFolder } from "../features/library/server/index.ts";
 import { PiCli } from "../features/sessions/server/index.ts";
-import { PianoAdaptersLive, PianoServicesLive } from "./app/PianoServices.ts";
+import { PianoServicesLive } from "./app/PianoServices.ts";
 import { defaultPiCli } from "./app/PiLaunch.ts";
 import { AppRouter } from "./app/Router.ts";
 import { staticAssets } from "./app/StaticAssets.ts";
@@ -67,7 +67,6 @@ const Drain = Layer.effectDiscard(Effect.addFinalizer(() => Effect.sync(drain)))
 
 const Services = PianoServicesLive({ idleMs: IDLE_MS }).pipe(
   Layer.provideMerge(Launch),
-  Layer.provide(PianoAdaptersLive),
   Layer.provide(Infra),
 );
 

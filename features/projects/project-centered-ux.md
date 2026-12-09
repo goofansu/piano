@@ -4,7 +4,7 @@ Open **Projects** in the sidebar to see your active projects. Each row shows the
 
 ## Pick up a session
 
-Under **Sessions**, use the title, folder, branch, or linked pull request to identify the conversation you want. Select its title to open it. To start another session in the project, choose a directory and enter a first message at the top of the project page.
+Under **Sessions**, use the title, folder, or branch to identify the conversation you want. Select its title to open it. To start another session in the project, choose a directory and enter a first message at the top of the project page.
 
 | Session activity | What it tells you |
 | --- | --- |

@@ -195,15 +195,18 @@ test("INV-07: IDs resolve through the registry; a missing ID is malformed and an
     status: 400,
     body: { error: "Workspace ID is required." },
   });
-  const pr = (query: string) => server.handle(`/api/session/pull-request?${query}`);
-  assert.deepEqual(await reply(await pr(`workspaceId=${server.workspaceId}`)), {
+  const changes = (query: string) => post(`/api/session/changes?${query}`, "{}");
+  assert.deepEqual(await reply(await changes(`workspaceId=${server.workspaceId}`)), {
     status: 400,
     body: { error: "Workspace and session IDs are required." },
   });
-  assert.deepEqual(await reply(await pr(`workspaceId=${server.workspaceId}&sessionId=unknown`)), {
-    status: 404,
-    body: { error: "Session is not registered in this workspace. Refresh the session list." },
-  });
+  assert.deepEqual(
+    await reply(await changes(`workspaceId=${server.workspaceId}&sessionId=unknown`)),
+    {
+      status: 404,
+      body: { error: "Session is not registered in this workspace. Refresh the session list." },
+    },
+  );
 });
 
 test("a body outside the endpoint's Schema is answered 400 with the endpoint's message, before any work", async () => {

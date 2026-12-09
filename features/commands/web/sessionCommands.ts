@@ -1,4 +1,3 @@
-import { pullRequestLabel } from "../../../shared/git/pullRequestIdentity.ts";
 import type { ClientCommand, Snapshot } from "../../../shared/wire.ts";
 import type { SessionLayout } from "../../../web/src/shared/navigation/navigation.ts";
 import { sessionWorking } from "../../../web/src/shared/state/sessionActivity.ts";
@@ -28,7 +27,6 @@ export type SessionCommandId =
   | "copy-branch"
   | "copy-commit"
   | "copy-repository"
-  | "copy-pull-request-reference"
   | "copy-session-id"
   | "copy-session-path"
   | "changes"
@@ -36,7 +34,6 @@ export type SessionCommandId =
   | "session-rail"
   | "agent"
   | "wrap-code"
-  | "pull-request"
   | "messages-only"
   | "rename"
   | "pin"
@@ -53,7 +50,6 @@ export type SessionCommandIcon =
   | "artifacts"
   | "list"
   | "agent"
-  | "pull-request"
   | "messages"
   | "rename"
   | "pin"
@@ -71,7 +67,6 @@ export type SessionCommandIntent =
   | { kind: "session-rail" }
   | { kind: "agent" }
   | { kind: "wrap-code"; on: boolean }
-  | { kind: "pull-request"; linked: boolean }
   | { kind: "messages-only"; on: boolean }
   | { kind: "rename" | "delete" | "share"; target: SessionTarget | undefined }
   | { kind: "archive"; target: SessionTarget | undefined; confirm: boolean }
@@ -101,13 +96,12 @@ export interface SessionHeaderMenu {
   display?: SessionCommand;
 }
 
-export type EnvironmentRowKind = "repository" | "folder" | "commit" | "branch" | "pull request";
+export type EnvironmentRowKind = "repository" | "folder" | "commit" | "branch";
 const ENVIRONMENT_ROWS = {
   repository: ["copy-repository", "copy-working-directory"],
   folder: ["copy-working-directory"],
   commit: ["copy-commit"],
   branch: ["copy-branch"],
-  "pull request": ["copy-pull-request-reference"],
 } as const satisfies Record<EnvironmentRowKind, readonly SessionCommandId[]>;
 
 export function environmentRowMenu(
@@ -181,8 +175,6 @@ export function sessionCommands(
     const messagesOnly = options.messagesOnly ?? false;
     const { agentTab, rail, single } = options.layout ?? AGENT_ONLY;
     const sessionPath = session.state.sessionFile;
-    const linked = !!ctx.pullRequest;
-    const pullRequest = pullRequestLabel(ctx.pullRequest);
     const hasArtifacts = options.hasArtifacts?.(session) ?? false;
     commands.push(
       {
@@ -226,21 +218,6 @@ export function sessionCommands(
               enabled: true,
               keywords: ["github"],
               intent: { kind: "copy", value: ctx.githubRepo, label: "Repository name" },
-            } as const,
-          ]
-        : []),
-      ...(pullRequest?.reference
-        ? [
-            {
-              id: "copy-pull-request-reference",
-              label: "Copy pull request reference",
-              icon: "copy",
-              enabled: true,
-              intent: {
-                kind: "copy",
-                value: pullRequest.reference,
-                label: "Pull request reference",
-              },
             } as const,
           ]
         : []),
@@ -294,15 +271,6 @@ export function sessionCommands(
         checked: options.codeWrap ?? false,
         keywords: ["wrap lines"],
         intent: { kind: "wrap-code", on: !options.codeWrap },
-      },
-      {
-        id: "pull-request",
-        label: "Pull request",
-        icon: "pull-request",
-        enabled: !!ctx.pullRequestTarget && !!ref && sessionReferenceChangeable(state, ref),
-        detail: ctx.changesUnavailable,
-        keywords: ["pr"],
-        intent: { kind: "pull-request", linked },
       },
       {
         id: "messages-only",

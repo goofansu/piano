@@ -191,12 +191,7 @@ test("subscription/active filtering is paired with positive delivery; payloads a
   await run(
     "payload",
     Effect.gen(function* () {
-      const registry = yield* registered;
-      const entry = (yield* registry.get).sessions[0];
-      yield* registry.setSessionLink(entry, "pullRequest", {
-        url: "https://github.com/acme/project/pull/123",
-        source: "manual",
-      });
+      yield* registered;
       const hooks = yield* Webhooks;
       const completed = yield* hooks.save({ ...input, token: "secret-canary" });
       const all = yield* hooks.save({ ...input, events: WEBHOOK_EVENTS });
@@ -231,11 +226,6 @@ test("subscription/active filtering is paired with positive delivery; payloads a
         url: "https://piano.example/s/s",
         model: null,
       });
-      assert.deepEqual(body.pullRequest, {
-        number: 123,
-        url: "https://github.com/acme/project/pull/123",
-        state: null,
-      });
       assert.equal(body.workspace?.folder, "checkout");
       const question = live.find((r) => r.body.event === "session.needs_input")!.body;
       assert.equal(question.action, "Answer in Piano: https://piano.example/s/s");
@@ -256,7 +246,6 @@ test("subscription/active filtering is paired with positive delivery; payloads a
       assert.equal(ping.ignore, true);
       assert.equal(ping.workspace, null);
       assert.equal(ping.session, null);
-      assert.equal(ping.pullRequest, null);
       assert.equal(ping.action, null);
       const ids = new Set(requests.map((r) => r.body.deliveryId));
       assert.equal(ids.size, requests.length);
@@ -271,7 +260,6 @@ test("subscription/active filtering is paired with positive delivery; payloads a
         assert.equal("summary" in r.body, false);
         assert.equal("hookId" in r.body, false);
       }
-      yield* registry.setSessionLink((yield* registry.get).sessions[0], "pullRequest", null);
       yield* responseCompleted(hooks, {
         ...snapshot,
         messages: [{ ...snapshot.messages[0], text: "short" }],
@@ -279,7 +267,6 @@ test("subscription/active filtering is paired with positive delivery; payloads a
       yield* wait(() => requests.some((r) => r.body.answer === "short"));
       const short = requests.find((r) => r.body.answer === "short")!.body;
       assert.equal(short.answerTruncated, false);
-      assert.equal(short.pullRequest, null);
     }),
     receive(requests),
   );

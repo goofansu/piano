@@ -1,38 +1,25 @@
 import { type SessionCommand, sessionHeaderMenu } from "@features/commands/web";
 import {
   CommandIcon,
-  useCommands,
   useSessionCommands,
   useSessionProjectMenu,
 } from "@features/commands/web/browser";
-import { pullRequestView } from "@features/workspace/web/browser";
 import { cn } from "cn";
-import {
-  ArrowLeftIcon,
-  ChevronRightIcon,
-  CircleMinusIcon,
-  ExternalLinkIcon,
-  GitPullRequestIcon,
-  TargetIcon,
-} from "lucide-react";
+import { ArrowLeftIcon, ChevronRightIcon, CircleMinusIcon, TargetIcon } from "lucide-react";
 import { Fragment, type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import { PianoLinkButton } from "@/shared/components/PianoButton";
 import { SheetClose, SheetContent, SheetTitle } from "@/shared/components/PianoSheet";
 import { ProjectCommandIconView } from "@/shared/components/ProjectCommandIcon";
 import { keyboardFocusReturn } from "@/shared/lib/pointerClose";
 import type { ProjectCommand } from "@/shared/state/projectCommandTypes";
-import { sessionContext } from "@/shared/state/sessionContext";
 
 type Page = "actions" | "projects";
 
 const row =
   "h-11 w-full justify-start gap-3 border border-transparent px-3 text-base font-normal [&_svg]:size-4 [&_svg]:shrink-0";
-
-const value = "truncate text-sm font-normal text-muted-foreground";
 
 function SessionCommandRow({
   command,
@@ -103,35 +90,6 @@ function PaneRow({
   );
 }
 
-function LinkRow({
-  to,
-  icon,
-  value: rowValue,
-  onOpen,
-  children,
-}: {
-  to: string;
-  icon: ReactNode;
-  value?: ReactNode;
-  onOpen: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <PianoLinkButton
-      variant="ghost"
-      className={row}
-      href={to}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={onOpen}
-    >
-      {icon} {children}
-      {rowValue && <span className={value}>{rowValue}</span>}
-      <ExternalLinkIcon data-icon="inline-end" className="ml-auto text-muted-foreground" />
-    </PianoLinkButton>
-  );
-}
-
 function PaneHeader({ title, onBack }: { title: string; onBack: () => void }) {
   return (
     <div className="flex items-center gap-1">
@@ -158,10 +116,7 @@ export function SessionMenuSheet({
   dismissed: RefObject<boolean>;
   onDismissFocus: RefObject<HTMLElement | null>;
 }) {
-  const { state } = useCommands();
   const { commands, run } = useSessionCommands();
-  const { pullRequest } = sessionContext(state);
-  const pr = pullRequestView({ link: pullRequest ?? null, pullRequest: null });
   const projects = useSessionProjectMenu();
   const left = useRef(false);
   const leave = () => {
@@ -203,17 +158,7 @@ export function SessionMenuSheet({
         {page === "actions" && (
           <>
             <SheetTitle className="sr-only">Session</SheetTitle>
-            {pr && (
-              <LinkRow
-                to={pr.url}
-                icon={<GitPullRequestIcon />}
-                value={pr.reference && pr.name}
-                onOpen={onLeave}
-              >
-                Pull request
-              </LinkRow>
-            )}
-            {pr && <Separator className="my-1" />}
+
             {menu.sections.map((section, i) => {
               if (section === "project")
                 return (

@@ -8,7 +8,7 @@ import { HttpRouter } from "effect/http";
 import type { ProviderLogin } from "../../features/providers/server/ProviderLogin.ts";
 import { PiCli } from "../../features/sessions/server/pi/PiCli.ts";
 import type { SessionHosts } from "../../features/sessions/server/SessionHosts.ts";
-import { PianoAdaptersLive, PianoServicesLive } from "../../server/app/PianoServices.ts";
+import { PianoServicesLive } from "../../server/app/PianoServices.ts";
 import { AppRouter } from "../../server/app/Router.ts";
 import { AllowedOrigins } from "../../server/shared/OriginPolicy.ts";
 import {
@@ -60,7 +60,7 @@ export async function startRouter<Fakes = never>(
     Layer.succeed(RegistryDatabasePath, join(root, "registry.db")),
     NodeServices.layer,
   );
-  const Adapters = PianoAdaptersLive.pipe(Layer.provideMerge(Config));
+  const Adapters = Config;
   const Services = PianoServicesLive({ idleMs: 0 }).pipe(
     Layer.provideMerge(services ? Layer.merge(Adapters, services) : Adapters),
   );

@@ -63,22 +63,6 @@ const selected: AppState = {
   },
 };
 
-const linked: AppState = {
-  ...selected,
-  sessionReferences: [
-    {
-      cwd: "/repo",
-      sessionId: "s1",
-      workspaceId: "ws:/repo",
-      branch: "main",
-      archived: false,
-      createdAt: "2026-10-01T00:00:00Z",
-      updatedAt: "2026-10-01T00:00:00Z",
-      pullRequest: { url: "https://github.com/acme/repo/pull/1", source: "manual" },
-    },
-  ],
-};
-
 function effectsOf(command: Command) {
   const calls: unknown[][] = [];
   const effects = new Proxy({} as CommandEffects, {
@@ -172,8 +156,6 @@ test("enabled commands reach the effect their intent names", () => {
     ],
     [byId(sessionCommands(selected, undefined, {}), "changes"), ["openChanges"]],
     [byId(sessionCommands(selected, undefined, {}), "session-rail"), ["toggleRail"]],
-    [byId(sessionCommands(selected, undefined, {}), "pull-request"), ["openPullRequest"]],
-    [byId(sessionCommands(linked, undefined, {}), "pull-request"), ["openChanges"]],
   ];
   for (const [command, call] of cases)
     assert.deepEqual(effectsOf(command), { ran: true, calls: [call] }, command.label);

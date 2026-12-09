@@ -2,7 +2,7 @@ import { type EnvironmentRowKind, environmentRowMenu } from "@features/commands/
 import { SessionCommandMenuItem, useSessionCommands } from "@features/commands/web/browser";
 import { sessionPlace, useTranscriptViewport } from "@features/sessions/web/browser";
 import type { TranscriptViewport } from "@features/sessions/web/browser";
-import { SessionOutputs, useSessionFiles, pullRequestView } from "@features/workspace/web/browser";
+import { SessionOutputs, useSessionFiles } from "@features/workspace/web/browser";
 import { cn } from "cn";
 import {
   ChevronDownIcon,
@@ -10,7 +10,6 @@ import {
   FolderOpenIcon,
   GitBranchIcon,
   GitCommitHorizontalIcon,
-  GitPullRequestIcon,
 } from "lucide-react";
 import { type ReactNode, useCallback, useState } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -124,9 +123,8 @@ function RailSections({ state }: { state: AppState }) {
 
 export function SessionEnvironment({ state }: { state: AppState }) {
   const context = sessionContext(state);
-  const { cwd, branchUrl, pullRequest } = context;
+  const { cwd, branchUrl } = context;
   const place = sessionPlace(context);
-  const pr = pullRequestView({ link: pullRequest ?? null, pullRequest: null });
   return (
     <RailList aria-label="Environment">
       {place?.repository ? (
@@ -162,16 +160,6 @@ export function SessionEnvironment({ state }: { state: AppState }) {
           {place.ref.name}
         </EnvironmentRow>
       ) : null}
-      {pr && (
-        <EnvironmentRow
-          name="Pull request"
-          menu="pull request"
-          icon={<GitPullRequestIcon />}
-          href={pr.url}
-        >
-          {pr.name}
-        </EnvironmentRow>
-      )}
     </RailList>
   );
 }

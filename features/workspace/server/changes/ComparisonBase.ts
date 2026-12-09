@@ -4,17 +4,9 @@ import type {
   ComparisonTarget,
   ScopeAvailability,
 } from "../../contracts/changes/http.ts";
-import type { PullRequestBranches } from "../../contracts/pull-requests/pullRequestBranches.ts";
-import { type BranchHome, type Checkout, type Upstream, worktreeInstance } from "../GitCheckout.ts";
-import {
-  type BranchHead,
-  branchRemote,
-  githubRemote,
-  isFromBranch,
-} from "../pull-requests/GitHubPullRequests.ts";
+import { type Checkout, type Upstream, worktreeInstance } from "../GitCheckout.ts";
 
 export interface TargetHints {
-  readonly pullRequest?: PullRequestBranches;
   readonly worktreeBase?: {
     readonly branch: string;
     readonly base: string;
@@ -27,7 +19,6 @@ export interface Comparisons {
   readonly head: string | null;
   readonly branch: string | null;
   readonly pushed: string | null;
-  readonly pullRequestFromBranch: boolean;
   readonly scopes: ScopeAvailability[];
   readonly of: ((scope: "uncommitted") => { comparison: Comparison }) &
     ((scope: ChangesScope) => { comparison: Comparison } | { unavailable: string });
@@ -49,36 +40,6 @@ async function namedTarget(
   for (const ref of [`refs/remotes/${remote}/${name}`, `refs/heads/${name}`]) {
     const commit = await commitOf(checkout, ref);
     if (commit) return { name, ref, commit, from };
-  }
-  return null;
-}
-
-function fromBranch(
-  home: BranchHome,
-  pr: NonNullable<TargetHints["pullRequest"]>,
-): BranchHead | null {
-  const remote = branchRemote(home);
-  const head = remote.on === "github" ? remote.head : null;
-  return head && isFromBranch(pr, head) ? head : null;
-}
-
-async function pullRequestTarget(
-  checkout: Checkout,
-  { remote }: Upstream,
-  pr: NonNullable<TargetHints["pullRequest"]>,
-): Promise<ComparisonTarget | null> {
-  if (!pr.baseRepo || !pr.base) return null;
-  if (
-    (await checkout.run(["check-ref-format", `refs/heads/${pr.base}`], { okCodes: [0, 1] }))
-      .code !== 0
-  )
-    return null;
-  const remotes = (await checkout.text(["remote"])).trim().split("\n").filter(Boolean);
-  for (const name of new Set([remote, ...remotes])) {
-    if (githubRemote((await checkout.remoteUrl(name)) ?? "")?.repo !== pr.baseRepo) continue;
-    const ref = `refs/remotes/${name}/${pr.base}`;
-    const commit = await commitOf(checkout, ref);
-    if (commit) return { name: pr.base, ref, commit, from: "pull-request" };
   }
   return null;
 }
@@ -117,15 +78,10 @@ async function resolveTarget(
   checkout: Checkout,
   head: string,
   branch: { readonly name: string; readonly upstream: Upstream },
-  pullRequestHead: BranchHead | null,
   hints: TargetHints,
 ): Promise<ComparisonTarget | null> {
   const { upstream } = branch;
   const { tracked } = upstream;
-  if (pullRequestHead && hints.pullRequest) {
-    const target = await pullRequestTarget(checkout, upstream, hints.pullRequest);
-    if (target) return target;
-  }
   if (hints.worktreeBase && (await sameBranch(checkout, head, hints.worktreeBase, branch.name))) {
     const target = await namedTarget(checkout, tracked, hints.worktreeBase.base, "worktree");
     if (target) return target;
@@ -143,12 +99,11 @@ async function branchScope(
   checkout: Checkout,
   head: string | null,
   branch: { readonly name: string; readonly upstream: Upstream } | null,
-  pullRequestHead: BranchHead | null,
   hints: TargetHints,
 ): Promise<{ comparison: Comparison } | { unavailable: string; target?: ComparisonTarget }> {
   if (!head) return { unavailable: "No commits yet." };
   if (!branch) return { unavailable: "Detached HEAD." };
-  const target = await resolveTarget(checkout, head, branch, pullRequestHead, hints);
+  const target = await resolveTarget(checkout, head, branch, hints);
   if (!target) return { unavailable: "No base branch known." };
   const { upstream } = branch;
   if (
@@ -193,12 +148,10 @@ export async function resolveComparisons(
   };
   const home = branch ? await checkout.home(branch) : null;
   const upstream = home?.upstream ?? null;
-  const pullRequestHead = home && hints.pullRequest ? fromBranch(home, hints.pullRequest) : null;
   const forBranch = await branchScope(
     checkout,
     head,
     branch && upstream ? { name: branch, upstream } : null,
-    pullRequestHead,
     hints,
   );
   const scopes: ScopeAvailability[] = [
@@ -218,7 +171,6 @@ export async function resolveComparisons(
     head,
     branch,
     pushed: home?.pushed && upstream ? upstream.ref : null,
-    pullRequestFromBranch: pullRequestHead !== null,
     scopes,
     of: of as Comparisons["of"],
   };

@@ -1,4 +1,4 @@
-import type { ChangesScope, RenderMsg, SessionPullRequestLink, Workspace } from "@shared/wire";
+import type { ChangesScope, RenderMsg, Workspace } from "../../../../shared/wire.ts";
 import {
   type ChangeFile,
   type Comparison,
@@ -8,7 +8,6 @@ import {
   type WorkspaceChanges,
   CHANGES_FILE_PATCH_BYTES,
 } from "../../contracts/changes/http.ts";
-import { pullRequestBranchesKey } from "../../contracts/pull-requests/pullRequestBranches.ts";
 import { type DiffFile, lineCount, parseUnifiedDiff } from "./diff.ts";
 
 export type ReadyResult = Extract<WorkspaceChanges["result"], { status: "ready" }>;
@@ -84,10 +83,6 @@ export function refreshKey(
       return `${m.id}|${streaming}`;
   }
   return `none|${streaming}`;
-}
-
-export function pullRequestTrigger(link: SessionPullRequestLink | null | undefined): string {
-  return link ? pullRequestBranchesKey(link) : "";
 }
 
 export function localWorkFacts(local: LocalWork | undefined): string[] {
@@ -209,7 +204,6 @@ export type SheetBody =
 export interface ChangesSheetView {
   changes?: ReadyChanges;
   scope?: ScopeView;
-  pullRequestFromBranch?: boolean;
   local?: LocalWork;
   refreshing: boolean;
   staleNote?: { text: string; detail: string };
@@ -246,7 +240,6 @@ export function changesSheet({
     return {
       changes,
       scope: scopeView(result),
-      pullRequestFromBranch: result.pullRequestFromBranch,
       local: result.local,
       refreshing: busy,
       staleNote: error
@@ -259,7 +252,6 @@ export function changesSheet({
   if (observation && result?.status === "unavailable") {
     return {
       scope: scopeView(result),
-      pullRequestFromBranch: result.pullRequestFromBranch,
       local: result.local,
       refreshing: busy,
       staleNote: error

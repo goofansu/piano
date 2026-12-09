@@ -50,7 +50,6 @@ export interface CommandEffects {
   openArtifacts: () => void;
   toggleRail: () => void;
   showAgent: () => void;
-  openPullRequest: () => void;
   toggleSidebar: () => void;
   setAppearance: (appearance: Appearance) => void;
   setView: (change: Partial<SidebarView>) => void;
@@ -122,10 +121,6 @@ export function runCommand(command: Command, effects: CommandEffects): boolean {
       break;
     case "agent":
       effects.showAgent();
-      break;
-    case "pull-request":
-      if (intent.linked) effects.openChanges();
-      else effects.openPullRequest();
       break;
     case "artifacts":
       effects.openArtifacts();

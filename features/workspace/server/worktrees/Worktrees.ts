@@ -9,7 +9,7 @@ import {
   type WorktreeFacts,
 } from "../../../../shared/wire.ts";
 import { type BranchHome, branchHomes, gitText, observeGit } from "../GitCheckout.ts";
-import { branchRemote, githubRemote } from "../pull-requests/GitHubPullRequests.ts";
+import { branchRemote, githubRemote } from "../GitHubRemote.ts";
 import { WorktreeError } from "./FolderWorktrees.ts";
 
 const git = (cwd: string, args: string[]): Effect.Effect<string, WorktreeError> =>

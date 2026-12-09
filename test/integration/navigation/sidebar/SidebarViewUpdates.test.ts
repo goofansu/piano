@@ -241,7 +241,7 @@ test("INV-01/06/07: a prompt, rename, pin or membership starts no reader; sessio
   );
 });
 
-test("INV-01: a registry write made outside any browser request reaches the sidebar; cached statistics do not, a pull request link does", async () => {
+test("INV-01: a registry write made outside any browser request reaches the sidebar; cached statistics stay private", async () => {
   const git = slowGit();
   await run(
     git,
@@ -268,7 +268,6 @@ test("INV-01: a registry write made outside any browser request reaches the side
       yield* registry.mirrorSession(first, "pi-named", {
         stats: { cost: 1, statsUpdatedAt: Date.now() },
       });
-      const named = (yield* registry.get).sessions.find((s) => s.sessionId === "pi-named")!;
       yield* registry.touchSession(first, "pi-named");
       const [, next] = [...(yield* Fiber.join(views))];
       const updatedAt = (yield* registry.get).sessions[0]?.updatedAt;
@@ -280,31 +279,6 @@ test("INV-01: a registry write made outside any browser request reaches the side
       const shown = next?.sessionReferences?.[0] ?? {};
       for (const hidden of ["stats", "pullRequest"])
         assert.equal(hidden in shown, false, `${hidden} stays off the wire`);
-
-      const runs = git.calls;
-      const link = { url: "https://github.com/o/r/pull/1", source: "manual" } as const;
-      const [linkedView] = yield* Effect.all(
-        [
-          nextView(view, (m) => m.sessionReferences?.[0]?.pullRequest?.url === link.url),
-          registry.setSessionLink(named, "pullRequest", link),
-        ],
-        { concurrency: "unbounded" },
-      );
-      assert.deepEqual(linkedView.sessionReferences?.[0]?.pullRequest, link);
-      assert.equal(git.calls, runs, "a link write starts no Git run");
-      const linkedEntry = (yield* registry.get).sessions.find((s) => s.sessionId === "pi-named")!;
-      const [removedView] = yield* Effect.all(
-        [
-          nextView(view, (m) => m.sessionReferences?.[0]?.pullRequest === null),
-          registry.setSessionLink(linkedEntry, "pullRequest", null),
-        ],
-        { concurrency: "unbounded" },
-      );
-      assert.equal(
-        removedView.sessionReferences?.[0]?.pullRequest,
-        null,
-        "removal reaches the wire",
-      );
     }),
   );
 });

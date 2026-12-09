@@ -9,8 +9,7 @@ Preconditions: a seeded launch. Make the workspace dirty through the files, as P
   - Action: `ab set viewport 1280 800; ab open "$WEB_URL/s/verify-plan"; ab wait --text "Answer 4.";
     ab find role button click --name "Changes" --exact; ab wait --text "new.txt"`
   - Result: tab and region "Changes", the header toggle now "Hide changes"; "Comparison:
-    Uncommitted"; region "Pull request" with link `#222`, `Status unavailable` and `Edits not
-    committed`; buttons `new.txt, new, 1 added, 0 removed: collapse` and
+    Uncommitted"; no Pull request control or region; buttons `new.txt, new, 1 added, 0 removed: collapse` and
     `src/answer.ts, 1 added, 1 removed: collapse`; wait for `ab wait '[aria-label="Diff of src/answer.ts"]'` before inspecting the rendered
     patch (removed `answer = 4`, added `answer = 5`); the name `new.txt` is green.
     Diff text is rendered in a shadow root, not ordinary table cells. Capture `01-changes`.
@@ -31,9 +30,8 @@ Preconditions: a seeded launch. Make the workspace dirty through the files, as P
   - Action: `ab find role button click --name "Show session rail" --exact;
     ab wait "[data-slot=session-rail]:not([inert])"`
   - Result: `ab eval "document.querySelector('[data-slot=session-rail]:not([inert])').innerText"`
-    contains `Environment` / `repo` / `main` / `#222` / `Outputs` / `answer.ts` (no Links section; the
-    Folder / Branch / Pull request labels are screen-reader only, and `#222` is the seed's linked
-    PR): bordered lists of icon rows; each heading folds its section, and folds are remembered
+    contains `Environment` / `repo` / `main` / `Outputs` / `answer.ts` (no Links section; the
+    Folder / Branch labels are screen-reader only): bordered lists of icon rows; each heading folds its section, and folds are remembered
     across reloads. Capture `03-rail`.
     `ab find role button click --name "Branch: main" --exact` opens a menu of `Copy branch`
     and "Folder: repo" one of `Copy directory path` (Escape each). Then

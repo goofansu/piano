@@ -17,7 +17,6 @@ import {
   TranscriptViewportContext,
   useNewTranscriptViewport,
 } from "@features/sessions/web/browser";
-import { useSessionPullRequest } from "@features/workspace/web/browser";
 import { isWorking } from "@shared/session/sessionProjection";
 import type { ExtensionState, RenderMsg } from "@shared/wire";
 import { cn } from "cn";
@@ -50,13 +49,8 @@ import {
 import { useNavigation } from "@/shared/navigation/useNavigation";
 import type { Client } from "@/shared/state/client";
 import { answeredQuestion } from "@/shared/state/dialogAnswer";
-import { sessionWorking } from "@/shared/state/sessionActivity";
 import { sessionDestination } from "@/shared/state/sessionCatalog";
-import {
-  sessionContext,
-  sessionProject,
-  sessionReferenceChangeable,
-} from "@/shared/state/sessionContext";
+import { sessionContext, sessionProject } from "@/shared/state/sessionContext";
 import { type AppState, sessionKey } from "@/shared/state/state";
 
 interface Props {
@@ -71,18 +65,7 @@ const tabId = (value: string) => `session-area-tab-${encodeURIComponent(value)}`
 export function SessionView({ state, send }: Props) {
   const drafts = useDrafts();
   const navigation = useNavigation();
-  const {
-    pullRequest: pullRequestOpen,
-    openPullRequest,
-    closePullRequest,
-    openFile,
-    single,
-    setSingle,
-    inspector,
-    showAgent,
-  } = navigation;
-  const onPullRequestOpenChange = (open: boolean) =>
-    open ? openPullRequest() : closePullRequest();
+  const { openFile, single, setSingle, inspector, showAgent } = navigation;
   const areas = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = areas.current;
@@ -116,7 +99,7 @@ export function SessionView({ state, send }: Props) {
   );
   const input = state.pendingCreate;
   const context = sessionContext(state);
-  const { workspace, pullRequestTarget, draftKey, pullRequest: link } = context;
+  const { workspace, draftKey } = context;
   const place = {
     project: sessionProject(state, t?.sessionId ? { cwd: t.cwd, sessionId: t.sessionId } : null)
       ?.name,
@@ -138,18 +121,6 @@ export function SessionView({ state, send }: Props) {
         );
       }
     : undefined;
-  const changesVisible = navigation.shownTab === "changes";
-  const pullRequest = useSessionPullRequest(
-    pullRequestTarget,
-    link,
-    !!t?.sessionId && sessionWorking(state, { cwd: t.cwd, sessionId: t.sessionId }),
-    {
-      visible: changesVisible,
-      dialog: { open: pullRequestOpen, onOpenChange: onPullRequestOpenChange },
-      changeable:
-        !!t?.sessionId && sessionReferenceChangeable(state, { cwd: t.cwd, sessionId: t.sessionId }),
-    },
-  );
   const { status, replyActivity } = sessionActivity(state, messagesOnly);
   const parentId = t?.state.dispatchedFrom;
   const dispatchedFrom = parentId ? sessionDestination(state, parentId) : undefined;
@@ -163,7 +134,7 @@ export function SessionView({ state, send }: Props) {
 
   return (
     <TranscriptViewportContext value={viewport}>
-      <SessionHeader state={state} status={status} pullRequest={pullRequest} />
+      <SessionHeader state={state} status={status} />
       {areaTabs && <AreaTabs />}
       <div
         ref={areas}
@@ -283,7 +254,6 @@ export function SessionView({ state, send }: Props) {
         <SessionPanel
           state={state}
           onAsk={onAsk}
-          pullRequest={pullRequest}
           id={AREA_ID.inspector}
           labelledBy={areaTabs && inspector ? tabId(inspector.active) : undefined}
         />
